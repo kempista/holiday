@@ -31,3 +31,5 @@ The `index.html` at the top of the repository only forwards to `docs/`, in case 
 The square lists live in `docs/index.html` and `ios/MovieBingo/Squares.swift`. Keep them identical
 and in the same order, or card numbers will deal different cards on the web and in the app.
 After changing `docs/index.html` or the icons, bump `VERSION` in `docs/sw.js` so installed copies update.
+
+`python3 tools/make_artifact.py out.html` makes the Claude artifact copy of the page from `docs/index.html`.

@@ -320,7 +320,7 @@ footer a { color: inherit; }
 
   <section class="panel" id="friends" aria-labelledby="friendsTitle">
     <h2 id="friendsTitle">Playing with friends</h2>
-    <p>Everyone plays on their own phone. Send your card link so a friend can play the very same card, or let everyone deal their own and race to the first bingo. The iPhone app and this page deal the same cards.</p>
+    <p id="friendsText">Everyone plays on their own phone. Send your card link so a friend can play the very same card, or let everyone deal their own and race to the first bingo. The iPhone app and this page deal the same cards.</p>
     <div class="row">
       <button type="button" class="btn green" id="shareBtn">Share my card</button>
     </div>
@@ -339,7 +339,7 @@ footer a { color: inherit; }
 
   <footer id="footer">
     Marks are saved on this device, so you can close the page during the commercials.<br>
-    Add it to your home screen to play offline.
+    <span id="installTip">Add it to your home screen to play offline.</span>
   </footer>
 </div>
 
@@ -514,6 +514,8 @@ footer a { color: inherit; }
     LINES.push([0,1,2,3,4].map(r => r * 5 + i));
   }
   LINES.push([0,6,12,18,24], [4,8,12,16,20]);
+  // Set to true in the Claude artifact copy, where links with ?card= and installing aren't available.
+  const ARTIFACT = false;
   const NAMES = ["Player 1", "Player 2"];
   const KEY = "mistletoe-bingo-v3", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
 
@@ -824,16 +826,16 @@ footer a { color: inherit; }
   $("shareBtn").addEventListener("click", async () => {
     const movie = S.movie.trim();
     const watching = movie ? " during " + movie : "";
-    const link = shareLink(S.active);
+    const link = ARTIFACT ? "" : shareLink(S.active);
     const cardsText = two()
       ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
       : "I'm on card " + pad(S.players[0].seed);
     const text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + (S.mode === "deep" ? "Deep cuts" : "Classic") + ").";
-    if (navigator.share) {
+    if (navigator.share && !ARTIFACT) {
       try { await navigator.share({ title: "Mistletoe Movie Bingo", text, url: link }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
-    const full = text + " " + link;
+    const full = ARTIFACT ? text + " Open Mistletoe Movie Bingo and enter that card number." : text + " " + link;
     const btn = $("shareBtn"), label = btn.textContent;
     try {
       await navigator.clipboard.writeText(full);
@@ -846,6 +848,7 @@ footer a { color: inherit; }
 
   // Opening a shared link: ?card=0350&style=deep
   function readLink() {
+    if (ARTIFACT) return;
     const q = new URLSearchParams(location.search);
     const n = parseInt(q.get("card"), 10);
     const style = MODES[q.get("style")] ? q.get("style") : null;
@@ -860,8 +863,14 @@ footer a { color: inherit; }
   const THEME_LABEL = { auto: "Auto", light: "Light", dark: "Dark" };
   let theme = "auto";
   try { theme = THEMES.includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : "auto"; } catch (e) {}
+  // "Auto" hands control back to whoever set the theme before this page did (the system,
+  // or the app embedding the page).
+  const hostTheme = document.documentElement.getAttribute("data-theme");
   function applyTheme() {
-    if (theme === "auto") document.documentElement.removeAttribute("data-theme");
+    if (theme === "auto") {
+      if (hostTheme) document.documentElement.setAttribute("data-theme", hostTheme);
+      else document.documentElement.removeAttribute("data-theme");
+    }
     else document.documentElement.setAttribute("data-theme", theme);
     $("themeLabel").textContent = THEME_LABEL[theme];
     $("themeBtn").setAttribute("aria-label", "Appearance: " + THEME_LABEL[theme] + ". Tap to change.");
@@ -916,6 +925,10 @@ footer a { color: inherit; }
   }
 
   // ---- Start ----
+  if (ARTIFACT) {
+    $("installTip").remove();
+    $("friendsText").textContent = "Everyone plays on their own phone. Send your card number so a friend can play the very same card, or let everyone deal their own and race to the first bingo. The iPhone app and this page deal the same cards.";
+  }
   sizeSnow();
   applyTheme();
   render();
@@ -927,7 +940,7 @@ footer a { color: inherit; }
     for (let i = 0; i < 45; i++) flakes.push(flake(false));
     tick();
   }
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if (!ARTIFACT && "serviceWorker" in navigator && location.protocol === "https:") {
     addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
   }
 })();
