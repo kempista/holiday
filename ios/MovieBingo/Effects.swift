@@ -72,6 +72,13 @@ struct CelebrationView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 10) {
+                if let eyebrow = celebration.eyebrow {
+                    Text(eyebrow.uppercased())
+                        .font(Theme.body(.caption, weight: .bold))
+                        .tracking(1.2)
+                        .foregroundStyle(Theme.pine)
+                        .multilineTextAlignment(.center)
+                }
                 Text(celebration.title)
                     .font(Theme.display(60))
                     .foregroundStyle(Theme.berry)

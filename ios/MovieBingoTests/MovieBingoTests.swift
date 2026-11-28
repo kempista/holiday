@@ -174,4 +174,124 @@ final class StoreTests: XCTestCase {
         XCTAssertTrue(store.game.isValid)
         XCTAssertEqual(store.game.markedCount, 1)
     }
+
+    func testVersionOneSaveIsMovedOver() throws {
+        var old = BingoGame.fresh(seed: 404, mode: .deep, movie: "The Christmas Inn")
+        old.toggle(2)
+        defaults.set(try JSONEncoder().encode(old), forKey: GameStore.legacyStorageKey)
+        let store = GameStore(defaults: defaults)
+        XCTAssertFalse(store.isDuo)
+        XCTAssertEqual(store.game, old)
+    }
+}
+
+@MainActor
+final class DuoTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "MovieBingoDuoTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testTurningOnDuoDealsADifferentCardWithSameStyleAndMovie() {
+        let store = GameStore(defaults: defaults)
+        store.setMode(.deep)
+        store.setMovie("Holiday Hearts")
+        store.setDuo(true)
+        XCTAssertTrue(store.isDuo)
+        XCTAssertNotEqual(store.game(for: 0).seed, store.game(for: 1).seed)
+        XCTAssertEqual(store.game(for: 1).mode, .deep)
+        XCTAssertEqual(store.game(for: 1).movie, "Holiday Hearts")
+        XCTAssertEqual(store.cells.count, 2)
+        XCTAssertEqual(store.name(for: 1), "Player 2")
+    }
+
+    func testEachPlayerMarksTheirOwnCard() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        store.toggle(0, player: 1)
+        XCTAssertFalse(store.game(for: 0).marked[0])
+        XCTAssertTrue(store.game(for: 1).marked[0])
+
+        store.selectPlayer(1)
+        store.toggle(3)
+        XCTAssertTrue(store.game(for: 1).marked[3])
+        XCTAssertFalse(store.game(for: 0).marked[3])
+    }
+
+    func testFirstBingoInDuoNamesTheWinner() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        store.rename(player: 1, to: "Sam")
+        for i in 0..<5 { store.toggle(i, player: 1) }
+        XCTAssertEqual(store.celebration?.eyebrow, "Sam is first to bingo!")
+
+        store.celebration = nil
+        for i in 0..<5 { store.toggle(i, player: 0) }
+        XCTAssertEqual(store.celebration?.eyebrow, "Player 1")
+    }
+
+    func testMovieAndStyleStaySharedAcrossPlayers() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        store.setMovie("Snowed Inn")
+        store.setMode(.deep)
+        XCTAssertEqual(store.game(for: 0).movie, "Snowed Inn")
+        XCTAssertEqual(store.game(for: 1).movie, "Snowed Inn")
+        XCTAssertEqual(store.game(for: 0).mode, .deep)
+        XCTAssertEqual(store.game(for: 1).mode, .deep)
+    }
+
+    func testNewCardsAreDifferentForEachPlayer() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        for _ in 0..<20 {
+            store.newCard()
+            XCTAssertNotEqual(store.game(for: 0).seed, store.game(for: 1).seed)
+        }
+    }
+
+    func testCardNumberOnlyChangesTheShownPlayer() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        let first = store.game(for: 0).seed
+        store.selectPlayer(1)
+        store.play(cardNumber: 1225)
+        XCTAssertEqual(store.game(for: 1).seed, 1225)
+        XCTAssertEqual(store.game(for: 0).seed, first)
+    }
+
+    func testBlankNameFallsBackToDefault() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        store.rename(player: 0, to: "   ")
+        XCTAssertEqual(store.name(for: 0), "Player 1")
+    }
+
+    func testDuoIsRestoredAfterRelaunch() {
+        let store = GameStore(defaults: defaults)
+        store.setDuo(true)
+        store.rename(player: 0, to: "Alex")
+        store.toggle(6, player: 1)
+        store.selectPlayer(1)
+
+        let relaunched = GameStore(defaults: defaults)
+        XCTAssertEqual(relaunched.session, store.session)
+        XCTAssertEqual(relaunched.activePlayer, 1)
+        XCTAssertEqual(relaunched.cells[1], BingoDeck.deal(seed: store.game(for: 1).seed, mode: store.mode))
+    }
+
+    func testTurningDuoOffKeepsPlayerOne() {
+        let store = GameStore(defaults: defaults)
+        store.toggle(0)
+        let mine = store.game
+        store.setDuo(true)
+        store.selectPlayer(1)
+        store.setDuo(false)
+        XCTAssertFalse(store.isDuo)
+        XCTAssertEqual(store.activePlayer, 0)
+        XCTAssertEqual(store.game, mine)
+    }
 }

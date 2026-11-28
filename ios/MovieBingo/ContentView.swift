@@ -5,14 +5,22 @@ struct ContentView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
     @State private var pendingChange: PendingChange?
     @State private var showCardNumberPrompt = false
     @State private var cardNumberEntry = ""
+    @State private var renamingPlayer: Int?
+    @State private var nameEntry = ""
     @State private var keepScreenOn = false
     @State private var movieTitle = ""
     @State private var burstDate: Date?
     @FocusState private var movieFieldFocused: Bool
+
+    /// Two cards side by side on iPad and other wide screens; one at a time on iPhone.
+    private var sideBySide: Bool { store.isDuo && sizeClass == .regular }
 
     var body: some View {
         ZStack {
@@ -29,7 +37,8 @@ struct ContentView: View {
                 VStack(spacing: 18) {
                     header
                     controlsBar
-                    card
+                    moviePanel
+                    cards
                     actions
                     partyHelp
                     Text("Marks are saved on this device, so you can leave the app during the commercials.")
@@ -37,9 +46,9 @@ struct ContentView: View {
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: 640)
+                .frame(maxWidth: sideBySide ? 1100 : 640)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 20)
+                .padding(.bottom, 20)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -53,8 +62,13 @@ struct ContentView: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: store.celebration)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: store.isDuo)
         .tint(Theme.berry)
-        .onAppear { movieTitle = store.game.movie }
+        .onAppear {
+            movieTitle = store.movie
+            appearance.apply()
+        }
+        .onChange(of: appearance) { _, value in value.apply() }
         .onChange(of: store.celebration) { _, newValue in
             if newValue != nil { burstDate = .now }
         }
@@ -62,21 +76,24 @@ struct ContentView: View {
             UIApplication.shared.isIdleTimerDisabled = on
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { UIApplication.shared.isIdleTimerDisabled = keepScreenOn }
+            if phase == .active {
+                UIApplication.shared.isIdleTimerDisabled = keepScreenOn
+                appearance.apply()
+            }
         }
         .sensoryFeedback(.success, trigger: store.celebration) { _, new in new != nil }
         .confirmationDialog(
-            pendingChange?.question ?? "",
+            pendingChange?.question(store) ?? "",
             isPresented: Binding(get: { pendingChange != nil }, set: { if !$0 { pendingChange = nil } }),
             titleVisibility: .visible,
             presenting: pendingChange
         ) { change in
             Button(change.confirmLabel, role: .destructive) { apply(change) }
-            Button("Keep this card", role: .cancel) {}
-        } message: { _ in
-            Text("Your marks on this card will be cleared. The movie title stays.")
+            Button("Keep playing", role: .cancel) {}
+        } message: { change in
+            Text(change.detail(store))
         }
-        .alert("Play a card number", isPresented: $showCardNumberPrompt) {
+        .alert(cardNumberPromptTitle, isPresented: $showCardNumberPrompt) {
             TextField("1225", text: $cardNumberEntry)
                 .keyboardType(.numberPad)
             Button("Play") {
@@ -89,93 +106,352 @@ struct ContentView: View {
         } message: {
             Text("Enter a number from 1 to 9999. Friends on the same number and style get the same card, in the app or on the web.")
         }
+        .alert("Rename player", isPresented: Binding(get: { renamingPlayer != nil }, set: { if !$0 { renamingPlayer = nil } })) {
+            TextField("Name", text: $nameEntry)
+                .textInputAutocapitalization(.words)
+            Button("Save") {
+                if let p = renamingPlayer { store.rename(player: p, to: nameEntry) }
+                renamingPlayer = nil
+            }
+            Button("Cancel", role: .cancel) { renamingPlayer = nil }
+        }
     }
 
     // MARK: Sections
 
     private var header: some View {
         VStack(spacing: 6) {
+            HStack {
+                Spacer()
+                appearanceMenu
+            }
             Text("Mistletoe Movie Bingo")
                 .font(Theme.display(48))
                 .foregroundStyle(Theme.berry)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
-            Text("Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.")
+            Text(store.isDuo
+                 ? "Two cards, one movie. Whoever spots it taps it on their own card."
+                 : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.")
                 .font(Theme.body(.subheadline))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
         }
     }
 
-    private var controlsBar: some View {
-        HStack(spacing: 12) {
-            Picker("Card style", selection: Binding(
-                get: { store.game.mode },
-                set: { mode in if mode != store.game.mode { request(.mode(mode)) } }
-            )) {
-                ForEach(CardMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
+    private var appearanceMenu: some View {
+        Menu {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(AppAppearance.allCases) { option in
+                    Label(option.title, systemImage: option.symbol).tag(option)
                 }
             }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 240)
+        } label: {
+            Image(systemName: appearance.symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.paper))
+                .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+        }
+        .accessibilityLabel("Appearance: \(appearance.title)")
+    }
 
-            Spacer(minLength: 8)
-
-            HStack(spacing: 6) {
-                Text("CARD")
-                    .foregroundStyle(Theme.muted)
-                Text(store.game.cardNumberText)
-                    .foregroundStyle(Theme.ink)
+    private var controlsBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                stylePicker
+                Spacer(minLength: 8)
+                playersPicker
             }
-            .font(.system(.subheadline, design: .monospaced, weight: .medium))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Card number \(store.game.seed)")
+            VStack(spacing: 10) {
+                stylePicker
+                playersPicker
+            }
         }
     }
 
-    private var card: some View {
-        VStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("NOW WATCHING")
-                    .font(Theme.body(.caption2, weight: .semibold))
-                    .tracking(1.2)
+    private var stylePicker: some View {
+        Picker("Card style", selection: Binding(
+            get: { store.mode },
+            set: { mode in if mode != store.mode { request(.mode(mode)) } }
+        )) {
+            ForEach(CardMode.allCases) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(minWidth: 200, maxWidth: 260)
+    }
+
+    private var playersPicker: some View {
+        Picker("Players", selection: Binding(
+            get: { store.isDuo },
+            set: { duo in
+                if duo { store.setDuo(true) }
+                else if store.game(for: 1).hasPlayerMarks { request(.solo) }
+                else { store.setDuo(false) }
+            }
+        )) {
+            Text("Solo").tag(false)
+            Text("Duo").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .frame(minWidth: 160, maxWidth: 200)
+    }
+
+    private var moviePanel: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("NOW WATCHING")
+                .font(Theme.body(.caption2, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(Theme.muted)
+                .accessibilityHidden(true)
+            TextField("Type the movie's name", text: $movieTitle)
+                .font(Theme.body(.title3, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .focused($movieFieldFocused)
+                .submitLabel(.done)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .frame(minHeight: 44)
+                .onChange(of: movieTitle) { _, value in
+                    if value.count > 80 { movieTitle = String(value.prefix(80)) }
+                    store.setMovie(movieTitle)
+                }
+                .accessibilityLabel("Movie you're watching")
+            DashedRule()
+                .stroke(movieFieldFocused ? Theme.berry : Theme.line, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                .frame(height: 2)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        if sideBySide {
+            HStack(alignment: .top, spacing: 18) {
+                CardView(player: 0, onRename: startRename)
+                CardView(player: 1, onRename: startRename)
+            }
+        } else if store.isDuo {
+            VStack(spacing: 12) {
+                Scoreboard()
+                CardView(player: store.activePlayer, onRename: startRename)
+                    .id(store.activePlayer)
+                    .transition(.opacity)
+            }
+        } else {
+            CardView(player: 0, onRename: startRename)
+        }
+    }
+
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { actionButtons }
+            VStack(spacing: 8) { actionButtons }
+        }
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        Button { request(.newCard) } label: {
+            Label(store.isDuo ? "New cards" : "New card", systemImage: "rectangle.stack.badge.plus")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(PillButtonStyle(filled: true))
+
+        Button { request(.clear) } label: {
+            Label("Clear marks", systemImage: "eraser")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(PillButtonStyle(filled: false))
+        .disabled(!store.anyPlayerMarks)
+
+        Toggle(isOn: $keepScreenOn) {
+            Label(keepScreenOn ? "Screen stays on" : "Keep screen on", systemImage: keepScreenOn ? "sun.max.fill" : "sun.max")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .toggleStyle(.button)
+        .buttonStyle(PillButtonStyle(filled: keepScreenOn, fill: Theme.pine))
+    }
+
+    private var partyHelp: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Watching together on one device? Switch to Duo for two cards. Watching apart? Everyone deals their own card, and anyone can replay or share a card by its number. Classic and Deep cuts give different cards for the same number.")
+                    .font(Theme.body(.subheadline))
                     .foregroundStyle(Theme.muted)
-                    .accessibilityHidden(true)
-                TextField("Type the movie's name", text: $movieTitle)
-                    .font(Theme.body(.title3, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .focused($movieFieldFocused)
-                    .submitLabel(.done)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .frame(minHeight: 44)
-                    .onChange(of: movieTitle) { _, value in
-                        if value.count > 80 { movieTitle = String(value.prefix(80)) }
-                        store.setMovie(movieTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Button { showCardNumberPrompt = true } label: {
+                        Label("Play a card number", systemImage: "number")
+                            .frame(minHeight: 44)
                     }
-                    .accessibilityLabel("Movie you're watching")
-                DashedRule()
-                    .stroke(movieFieldFocused ? Theme.berry : Theme.line, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                    .frame(height: 2)
+                    .buttonStyle(PillButtonStyle(filled: false))
+
+                    ShareLink(item: shareText) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(PillButtonStyle(filled: false))
+                }
+            }
+            .padding(.top, 8)
+        } label: {
+            Text("Playing with friends?")
+                .font(Theme.body(.body, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.paper))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1))
+    }
+
+    private var cardNumberPromptTitle: String {
+        store.isDuo ? "Card number for \(store.name(for: store.activePlayer))" : "Play a card number"
+    }
+
+    private var shareText: String {
+        let movie = store.movie.trimmingCharacters(in: .whitespacesAndNewlines)
+        let watching = movie.isEmpty ? "" : " during \(movie)"
+        let cards = store.session.players.indices
+            .map { store.isDuo ? "\(store.name(for: $0)) is on card \(store.game(for: $0).cardNumberText)" : "I'm on card \(store.game(for: $0).cardNumberText)" }
+            .joined(separator: ", ")
+        return "Play Mistletoe Movie Bingo with me\(watching)! \(cards) (\(store.mode.title))."
+    }
+
+    private func startRename(_ player: Int) {
+        nameEntry = store.name(for: player)
+        renamingPlayer = player
+    }
+
+    // MARK: Changes that clear cards
+
+    private func request(_ change: PendingChange) {
+        if change.needsConfirmation(store) {
+            pendingChange = change
+        } else {
+            apply(change)
+        }
+    }
+
+    private func apply(_ change: PendingChange) {
+        switch change {
+        case .newCard: store.newCard()
+        case .clear: store.clearMarks()
+        case .mode(let mode): store.setMode(mode)
+        case .cardNumber(let n): store.play(cardNumber: n)
+        case .solo: store.setDuo(false)
+        }
+        pendingChange = nil
+    }
+}
+
+enum PendingChange: Equatable {
+    case newCard
+    case clear
+    case mode(CardMode)
+    case cardNumber(Int)
+    case solo
+
+    @MainActor
+    func needsConfirmation(_ store: GameStore) -> Bool {
+        switch self {
+        case .cardNumber: store.game.hasPlayerMarks
+        case .solo: store.game(for: 1).hasPlayerMarks
+        default: store.anyPlayerMarks
+        }
+    }
+
+    @MainActor
+    func question(_ store: GameStore) -> String {
+        let duo = store.isDuo
+        switch self {
+        case .newCard: return duo ? "Deal new cards for both players?" : "Deal a new card?"
+        case .clear: return duo ? "Clear both cards?" : "Clear every mark on this card?"
+        case .mode: return "Switch card style? This deals new cards."
+        case .cardNumber(let n):
+            let who = duo ? "\(store.name(for: store.activePlayer)) " : ""
+            return "Switch \(who)to card \(String(format: "%04ld", n))?"
+        case .solo: return "Go back to one player?"
+        }
+    }
+
+    @MainActor
+    func detail(_ store: GameStore) -> String {
+        switch self {
+        case .solo: "\(store.name(for: 1))'s card and marks will be removed."
+        case .cardNumber: "Marks on this card will be cleared. The movie title stays."
+        default: store.isDuo
+            ? "Marks on both cards will be cleared. Names and the movie title stay."
+            : "Your marks on this card will be cleared. The movie title stays."
+        }
+    }
+
+    var confirmLabel: String {
+        switch self {
+        case .newCard: "Deal"
+        case .clear: "Clear marks"
+        case .mode, .cardNumber: "Switch"
+        case .solo: "Remove player 2"
+        }
+    }
+}
+
+// MARK: Cards
+
+/// One player's card: name (in Duo), the grid, and the score line.
+struct CardView: View {
+    let player: Int
+    let onRename: (Int) -> Void
+
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let game = store.game(for: player)
+        VStack(spacing: 10) {
+            if store.isDuo {
+                HStack(spacing: 8) {
+                    PlayerBadge(player: player)
+                    Text(store.name(for: player))
+                        .font(Theme.body(.headline, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                    Spacer()
+                    Button { onRename(player) } label: {
+                        Image(systemName: "pencil")
+                            .frame(width: 44, height: 36)
+                    }
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityLabel("Rename \(store.name(for: player))")
+                }
+                .accessibilityElement(children: .contain)
             }
 
-            BingoGridView()
+            BingoGridView(player: player)
 
-            HStack {
-                Text("\(store.game.markedCount) of 25 marked · \(store.game.winningLines.count) \(store.game.winningLines.count == 1 ? "bingo" : "bingos")")
+            HStack(spacing: 10) {
+                Text("\(game.markedCount) of 25 · \(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
                     .monospacedDigit()
-                Spacer()
+                Spacer(minLength: 4)
                 HStack(spacing: 3) {
                     Image(systemName: "star.fill").foregroundStyle(Theme.gold)
                     Text("deep cut")
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Star means deep cut")
+                Text("CARD \(game.cardNumberText)")
+                    .font(.system(.footnote, design: .monospaced, weight: .medium))
+                    .accessibilityLabel("Card number \(game.seed)")
             }
             .font(Theme.body(.footnote))
             .foregroundStyle(Theme.muted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 12)
         .padding(.top, 16)
@@ -190,125 +466,77 @@ struct ContentView: View {
                 .stroke(Theme.line, lineWidth: 1)
         )
         .overlay(alignment: .top) {
-            CandyStripe()
+            CandyStripe(color: Theme.playerColor(store.isDuo ? player : 0))
                 .frame(height: 5)
                 .padding(.horizontal, 18)
                 .accessibilityHidden(true)
         }
     }
+}
 
-    private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { actionButtons }
-            VStack(spacing: 8) { actionButtons }
-        }
-    }
+/// A small colored circle with the player's number, so the two cards differ by more than color.
+struct PlayerBadge: View {
+    let player: Int
 
-    @ViewBuilder
-    private var actionButtons: some View {
-        Button { request(.newCard) } label: {
-            Label("New card", systemImage: "rectangle.stack.badge.plus")
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(PillButtonStyle(filled: true))
-
-        Button { request(.clear) } label: {
-            Label("Clear marks", systemImage: "eraser")
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(PillButtonStyle(filled: false))
-        .disabled(!store.game.hasPlayerMarks)
-
-        Toggle(isOn: $keepScreenOn) {
-            Label(keepScreenOn ? "Screen stays on" : "Keep screen on", systemImage: keepScreenOn ? "sun.max.fill" : "sun.max")
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .toggleStyle(.button)
-        .buttonStyle(PillButtonStyle(filled: keepScreenOn, fill: Theme.pine))
-    }
-
-    private var partyHelp: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Everyone deals their own card. To replay a card, or to give a friend the same card for a head-to-head, use its number. Classic and Deep cuts give different cards for the same number.")
-                    .font(Theme.body(.subheadline))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Button { showCardNumberPrompt = true } label: {
-                        Label("Play a card number", systemImage: "number")
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(PillButtonStyle(filled: false))
-
-                    ShareLink(item: shareText) {
-                        Label("Share card", systemImage: "square.and.arrow.up")
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(PillButtonStyle(filled: false))
-                }
-            }
-            .padding(.top, 8)
-        } label: {
-            Text("Watching with friends?")
-                .font(Theme.body(.body, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .frame(minHeight: 44)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.paper))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1))
-    }
-
-    private var shareText: String {
-        let movie = store.game.movie.trimmingCharacters(in: .whitespacesAndNewlines)
-        let watching = movie.isEmpty ? "" : " during \(movie)"
-        return "Play Mistletoe Movie Bingo with me\(watching)! I'm on card \(store.game.cardNumberText) (\(store.game.mode.title))."
-    }
-
-    // MARK: Changes that clear the card
-
-    private func request(_ change: PendingChange) {
-        if store.game.hasPlayerMarks {
-            pendingChange = change
-        } else {
-            apply(change)
-        }
-    }
-
-    private func apply(_ change: PendingChange) {
-        switch change {
-        case .newCard: store.newCard()
-        case .clear: store.clearMarks()
-        case .mode(let mode): store.setMode(mode)
-        case .cardNumber(let n): store.play(cardNumber: n)
-        }
-        pendingChange = nil
+    var body: some View {
+        Text("\(player + 1)")
+            .font(.system(size: 13, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(Theme.playerColor(player)))
+            .accessibilityHidden(true)
     }
 }
 
-enum PendingChange: Equatable {
-    case newCard
-    case clear
-    case mode(CardMode)
-    case cardNumber(Int)
+/// Duo on iPhone: whose card is showing, with each player's score. Tap to switch.
+struct Scoreboard: View {
+    @Environment(GameStore.self) private var store
 
-    var question: String {
-        switch self {
-        case .newCard: "Deal a new card?"
-        case .clear: "Clear every mark on this card?"
-        case .mode: "Switch card style? This deals a new card."
-        case .cardNumber(let n): "Switch to card \(String(format: "%04ld", n))?"
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<2, id: \.self) { p in
+                scoreButton(p)
+            }
         }
     }
 
-    var confirmLabel: String {
-        switch self {
-        case .newCard: "Deal it"
-        case .clear: "Clear marks"
-        case .mode, .cardNumber: "Switch"
+    private func scoreButton(_ p: Int) -> some View {
+        let game = store.game(for: p)
+        let selected = store.activePlayer == p
+        let bingos = game.winningLines.count
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) { store.selectPlayer(p) }
+        } label: {
+            HStack(spacing: 8) {
+                PlayerBadge(player: p)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(store.name(for: p))
+                        .font(Theme.body(.subheadline, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                    Text("\(bingos) \(bingos == 1 ? "bingo" : "bingos") · \(game.markedCount) marked")
+                        .font(Theme.body(.caption))
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(selected ? Theme.playerColor(p).opacity(0.16) : Theme.paper)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(selected ? Theme.playerColor(p) : Theme.line, lineWidth: selected ? 2 : 1)
+            )
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(store.name(for: p)), \(bingos) bingos, \(game.markedCount) marked")
+        .accessibilityHint(selected ? "Showing this card" : "Double-tap to show this card")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -346,8 +574,10 @@ struct DashedRule: Shape {
     }
 }
 
-/// The candy-cane edge along the top of the card.
+/// The candy-cane edge along the top of a card.
 struct CandyStripe: View {
+    var color: Color = Theme.berry
+
     var body: some View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.paper))
@@ -359,7 +589,7 @@ struct CandyStripe: View {
                 stripe.addLine(to: CGPoint(x: x + 8 + size.height, y: 0))
                 stripe.addLine(to: CGPoint(x: x + size.height, y: 0))
                 stripe.closeSubpath()
-                context.fill(stripe, with: .color(Theme.berry))
+                context.fill(stripe, with: .color(color))
                 x += 16
             }
         }
@@ -367,7 +597,14 @@ struct CandyStripe: View {
     }
 }
 
-#Preview {
+#Preview("Solo") {
     ContentView()
-        .environment(GameStore(defaults: UserDefaults(suiteName: "preview")!))
+        .environment(GameStore(defaults: UserDefaults(suiteName: "preview-solo")!))
+}
+
+#Preview("Duo") {
+    let store = GameStore(defaults: UserDefaults(suiteName: "preview-duo")!)
+    store.setDuo(true)
+    return ContentView()
+        .environment(store)
 }

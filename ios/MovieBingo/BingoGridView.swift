@@ -1,13 +1,14 @@
 import SwiftUI
 
 struct BingoGridView: View {
+    let player: Int
     @Environment(GameStore.self) private var store
 
     private let spacing: CGFloat = 6
     private let letters = ["B", "I", "N", "G", "O"]
 
     var body: some View {
-        let game = store.game
+        let game = store.game(for: player)
         let winners = game.winningSquares
         let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: 5)
 
@@ -23,13 +24,13 @@ struct BingoGridView: View {
             .accessibilityHidden(true)
 
             LazyVGrid(columns: columns, spacing: spacing) {
-                ForEach(Array(store.cells.enumerated()), id: \.element.id) { index, cell in
+                ForEach(Array(store.cells(for: player).enumerated()), id: \.element.id) { index, cell in
                     SquareView(
                         cell: cell,
                         isMarked: game.marked[index],
                         isWinner: winners.contains(index)
                     ) {
-                        store.toggle(index)
+                        store.toggle(index, player: player)
                     }
                 }
             }

@@ -140,9 +140,53 @@ struct BingoGame: Codable, Equatable, Sendable {
     }
 }
 
+/// One person's card. In Duo there are two.
+struct Player: Codable, Equatable, Sendable {
+    var name: String
+    var game: BingoGame
+}
+
+/// Everything saved between launches: one player, or two playing as a duo on one device.
+/// Both players always share the card style and the movie title.
+struct BingoSession: Codable, Equatable, Sendable {
+    var players: [Player]
+    var activePlayer: Int
+
+    static let defaultNames = ["Player 1", "Player 2"]
+
+    static func solo(_ game: BingoGame, name: String = defaultNames[0]) -> BingoSession {
+        BingoSession(players: [Player(name: name, game: game)], activePlayer: 0)
+    }
+
+    var isDuo: Bool { players.count == 2 }
+    var mode: CardMode { players[0].game.mode }
+    var movie: String { players[0].game.movie }
+
+    var isValid: Bool {
+        (1...2).contains(players.count)
+            && players.indices.contains(activePlayer)
+            && players.allSatisfy { $0.game.isValid }
+    }
+
+    func displayName(_ index: Int) -> String {
+        let name = players[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? Self.defaultNames[index] : name
+    }
+
+    /// A random card number different from every card already in play.
+    func unusedCardNumber() -> Int {
+        let used = Set(players.map(\.game.seed))
+        var n: Int
+        repeat { n = Int.random(in: BingoDeck.cardNumbers) } while used.contains(n)
+        return n
+    }
+}
+
 /// The message shown when a new line is completed.
 struct Celebration: Equatable, Identifiable, Sendable {
     let id = UUID()
+    /// Small line above the title, used in Duo for whose bingo it is.
+    let eyebrow: String?
     let title: String
     let message: String
 
@@ -154,14 +198,28 @@ struct Celebration: Equatable, Identifiable, Sendable {
     ]
 
     static func forGame(_ game: BingoGame) -> Celebration {
+        make(game: game, eyebrow: nil)
+    }
+
+    /// The celebration for the player at `index` in a session.
+    static func forPlayer(_ index: Int, in session: BingoSession) -> Celebration {
+        let game = session.players[index].game
+        guard session.isDuo else { return forGame(game) }
+        let name = session.displayName(index)
+        let rival = session.players[1 - index].game
+        let first = game.winningLines.count == 1 && rival.winningLines.isEmpty
+        return make(game: game, eyebrow: first ? "\(name) is first to bingo!" : name)
+    }
+
+    private static func make(game: BingoGame, eyebrow: String?) -> Celebration {
         let lines = game.winningLines.count
         let movie = game.movie.trimmingCharacters(in: .whitespacesAndNewlines)
         let suffix = movie.isEmpty ? "" : " (\(movie))"
         if game.isBlackout {
-            return Celebration(title: "Blackout!", message: "Every single square. Go ahead and propose by the gazebo." + suffix)
+            return Celebration(eyebrow: eyebrow, title: "Blackout!", message: "Every single square. Go ahead and propose by the gazebo." + suffix)
         }
         let title = lines <= 1 ? "Bingo!" : "Bingo ×\(lines)"
         let message = lineMessages[min(max(lines, 1), lineMessages.count) - 1]
-        return Celebration(title: title, message: message + suffix)
+        return Celebration(eyebrow: eyebrow, title: title, message: message + suffix)
     }
 }
