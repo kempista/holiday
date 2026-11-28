@@ -2,7 +2,7 @@ import XCTest
 @testable import MovieBingo
 
 final class DeckTests: XCTestCase {
-    // Expected values come from running the dealing code in bingo.html under Node,
+    // Expected values come from running the dealing code in docs/index.html under Node,
     // so these tests fail if the app and the web version ever deal different cards.
 
     func testRandomNumbersMatchWebVersion() {

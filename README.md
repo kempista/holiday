@@ -1,14 +1,33 @@
 # Mistletoe Movie Bingo
 
-A bingo card to play while watching a cozy Christmas TV movie. Open `index.html` in any browser (phone works best). No build step, no network needed beyond Google Fonts.
+Bingo cards for cozy Christmas TV movies. Tap a square when it happens on screen: the big-city
+career woman goes home, the family business is in trouble, the coffee cup is clearly empty.
 
-- Tap a square when it happens on screen. Rows, columns and diagonals score; the center is free.
-- **Classic** cards are mostly common tropes. **Deep cuts** mix in rarer ones (marked ★).
-- Every card has a number. Type a number under "Watching with friends?" to replay a card or share one.
-- Marks are saved in the browser, so closing the tab is fine.
+- **Web:** [`docs/`](docs/), a single page ready for GitHub Pages. It works on phones, tablets and
+  foldables, can be added to the home screen, and keeps working offline.
+- **iPhone and iPad:** [`ios/`](ios/README.md), a native SwiftUI app.
 
-`bingo.html` is the page source; `index.html` is the same page wrapped in a full HTML document.
+Both deal the same card for the same card number, so friends can mix phones, browsers and the app.
 
-## iPhone and iPad app
+## Publish on GitHub Pages
 
-A native SwiftUI version lives in [`ios/`](ios/README.md). Open `ios/MovieBingo.xcodeproj` in Xcode 27.1 or later and press Run. Card numbers deal the same card in the app and on the web page.
+1. Merge this branch into `main` (or pick this branch in step 3).
+2. On GitHub, open the repository's **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and the **`/docs`** folder, and save.
+4. After a minute the site is live at `https://<your-username>.github.io/holiday/`.
+
+The `index.html` at the top of the repository only forwards to `docs/`, in case Pages is set to the root folder instead.
+
+## How to play
+
+- Tap a square when it happens. Rows, columns and diagonals score; the center is free.
+- **Classic** cards are mostly common moments. **Deep cuts** mix in rarer ones (marked ★).
+- **Share my card** sends a link that opens straight to your card. Or type a friend's card number.
+- **Two players on this device** is optional, for when you're sharing one phone or tablet.
+- Marks, the movie title and the Light / Dark / Auto setting are saved in the browser.
+
+## Changing the squares
+
+The square lists live in `docs/index.html` and `ios/MovieBingo/Squares.swift`. Keep them identical
+and in the same order, or card numbers will deal different cards on the web and in the app.
+After changing `docs/index.html` or the icons, bump `VERSION` in `docs/sw.js` so installed copies update.

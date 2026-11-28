@@ -1,6 +1,6 @@
 # Mistletoe Movie Bingo for iPhone and iPad
 
-The native SwiftUI version of the bingo card in `../index.html`. Fully offline, no accounts, no tracking.
+The native SwiftUI version of the bingo card in `../docs/index.html`. Fully offline, no accounts, no tracking.
 
 ## Run it
 
@@ -44,7 +44,7 @@ xcodebuild test -project MovieBingo.xcodeproj -scheme MovieBingo \
 
 Card numbers deal the same card in the app and on the web page, so friends can mix
 phones and browsers. The tests check this against values computed from the web code.
-If you add or reorder squares, change both `Squares.swift` and `bingo.html` the same way,
+If you add or reorder squares, change both `Squares.swift` and `docs/index.html` the same way,
 then update the expected cards in the tests.
 
 The app icon is drawn in `icon-source.html`. To change it, edit that file, then screenshot it at

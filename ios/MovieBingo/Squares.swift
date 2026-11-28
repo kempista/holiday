@@ -1,4 +1,4 @@
-// The bingo squares. Keep these lists in the same order as bingo.html: card numbers
+// The bingo squares. Keep these lists in the same order as docs/index.html: card numbers
 // deal the same card on the web and in the app only while both lists match exactly.
 // Adding or reordering squares changes which card every number deals.
 

@@ -32,7 +32,7 @@ struct BingoCell: Equatable, Identifiable, Sendable {
 }
 
 /// The Mulberry32 generator, written to give exactly the same numbers as the
-/// JavaScript in bingo.html, so a card number deals the same card everywhere.
+/// JavaScript in docs/index.html, so a card number deals the same card everywhere.
 struct Mulberry32: Sendable {
     private var state: UInt32
 
