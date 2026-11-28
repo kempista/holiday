@@ -1,5 +1,5 @@
 // The bingo squares. Keep these lists in the same order as docs/index.html: card numbers
-// deal the same card on the web and in the app only while both lists match exactly.
+// deal the same card on the web and in the app only while all three lists match exactly.
 // Adding or reordering squares changes which card every number deals.
 
 enum Squares {
@@ -89,7 +89,35 @@ enum Squares {
         "She asks, “What are you doing here?”"
     ]
 
-    /// Rarer moments, shown with a star on the card.
+    /// Nods to famous holiday movies. Dealt as common squares, shown with a small TV icon.
+    static let movieNods: [String] = [
+        "Someone insists Die Hard is a Christmas movie",
+        "A “Yippee-ki-yay” or other Die Hard nod",
+        "Love confessed on cue cards at the door",
+        "Airport hugs montage",
+        "A kid gets left home alone",
+        "Home Alone-style booby trap",
+        "“Every time a bell rings…”",
+        "It's a Wonderful Life on a TV in the background",
+        "A leg lamp in the window",
+        "Tongue stuck to a frozen pole",
+        "“You'll shoot your eye out”",
+        "Lights so bright the power flickers",
+        "Surprise relatives roll up in an RV",
+        "Syrup on spaghetti or another Elf nod",
+        "Holiday house swap",
+        "Proving Santa is real in court",
+        "Someone's heart grows three sizes",
+        "A sleigh bell only believers can hear",
+        "A Christmas Carol-style ghost visit",
+        "Someone says “Bah, humbug”",
+        "Rudolph or Frosty special on TV",
+        "Fighting over the year's must-have toy",
+        "Someone accidentally becomes Santa",
+        "“White Christmas” plays or gets sung"
+    ]
+
+    /// Rarer moments, shown with a star on the card. Only on Deep cuts cards.
     static let rare: [String] = [
         "Tree tied to a car roof",
         "Someone named Holly, Noel, Nick, Carol or Joy",

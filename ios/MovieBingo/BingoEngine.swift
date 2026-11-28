@@ -26,10 +26,13 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
 /// One square on a card.
 struct BingoCell: Equatable, Identifiable, Sendable {
     /// "c12" for common square 12, "r3" for rare square 3, "free" for the center.
+    /// Common numbering runs through `Squares.common` and then `Squares.movieNods`.
     let id: String
     let text: String
     let isRare: Bool
     let isFree: Bool
+    /// A nod to a famous holiday movie, shown with a small TV icon.
+    var isMovieNod = false
 }
 
 /// The Mulberry32 generator, written to give exactly the same numbers as the
@@ -78,7 +81,10 @@ enum BingoDeck {
     static func deal(seed: Int, mode: CardMode) -> [BingoCell] {
         var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt)
         let commons = shuffled(
-            Squares.common.enumerated().map { BingoCell(id: "c\($0.offset)", text: $0.element, isRare: false, isFree: false) },
+            (Squares.common + Squares.movieNods).enumerated().map {
+                BingoCell(id: "c\($0.offset)", text: $0.element, isRare: false, isFree: false,
+                          isMovieNod: $0.offset >= Squares.common.count)
+            },
             using: &rng
         ).prefix(mode.commonCount)
         let rares = shuffled(

@@ -173,6 +173,12 @@ h1 {
 .sq:hover { border-color: var(--pine); }
 .sq:active { transform: scale(.97); }
 .sq .txt { position: relative; z-index: 2; }
+.sq.nod, .sq.rare { padding-top: 13px; }
+.sq.nod::before, .swatch.nod::before {
+  content: ""; position: absolute; top: 3px; left: 4px; width: 10px; height: 10px; background: var(--pine); z-index: 2;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.swatch.nod::before { width: 13px; height: 13px; top: 3px; left: 3px; }
 .sq.rare::before { content: "★"; position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--gold); z-index: 2; }
 .sq.on { background: var(--berry-soft); border-color: var(--berry); }
 .sq.on::after {
@@ -363,6 +369,8 @@ footer a { color: inherit; }
     <dl>
       <dt><span class="swatch rare" aria-hidden="true"></span></dt>
       <dd><b>Star: a deep cut.</b> A rarer moment that only some of these movies have. Deep cuts are only on Deep cuts cards.</dd>
+      <dt><span class="swatch nod" aria-hidden="true"></span></dt>
+      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. These are on Classic cards too.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
       <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
@@ -373,7 +381,7 @@ footer a { color: inherit; }
       <dd><b>Card number.</b> The same number and style deal the same card on any phone, here or in the app.</dd>
     </dl>
     <div class="styles">
-      <p><b>Classic</b> cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face. Expect to fill a card.</p>
+      <p><b>Classic</b> cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face, plus nods to holiday classics like Die Hard and Love Actually. Expect to fill a card.</p>
       <p><b>Deep cuts</b> are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie.</p>
     </div>
   </section>
@@ -479,6 +487,33 @@ footer a { color: inherit; }
     "Hero has a beard and a golden retriever",
     "She asks, “What are you doing here?”"
   ];
+  // Nods to famous holiday movies. They count as common squares and show a small TV icon.
+  const MOVIES = [
+    "Someone insists Die Hard is a Christmas movie",
+    "A “Yippee-ki-yay” or other Die Hard nod",
+    "Love confessed on cue cards at the door",
+    "Airport hugs montage",
+    "A kid gets left home alone",
+    "Home Alone-style booby trap",
+    "“Every time a bell rings…”",
+    "It's a Wonderful Life on a TV in the background",
+    "A leg lamp in the window",
+    "Tongue stuck to a frozen pole",
+    "“You'll shoot your eye out”",
+    "Lights so bright the power flickers",
+    "Surprise relatives roll up in an RV",
+    "Syrup on spaghetti or another Elf nod",
+    "Holiday house swap",
+    "Proving Santa is real in court",
+    "Someone's heart grows three sizes",
+    "A sleigh bell only believers can hear",
+    "A Christmas Carol-style ghost visit",
+    "Someone says “Bah, humbug”",
+    "Rudolph or Frosty special on TV",
+    "Fighting over the year's must-have toy",
+    "Someone accidentally becomes Santa",
+    "“White Christmas” plays or gets sung"
+  ];
   const RARE = [
     "Tree tied to a car roof",
     "Someone named Holly, Noel, Nick, Carol or Joy",
@@ -558,7 +593,7 @@ footer a { color: inherit; }
   // Set to true in the Claude artifact copy, where links with ?card= and installing aren't available.
   const ARTIFACT = false;
   const NAMES = ["Player 1", "Player 2"];
-  const KEY = "mistletoe-bingo-v4", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
+  const KEY = "mistletoe-bingo-v5", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
 
   const $ = id => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -584,7 +619,7 @@ footer a { color: inherit; }
   function deal(seed, mode) {
     const m = MODES[mode];
     const r = rng(seed * 7919 + m.salt);
-    const commons = shuffle(COMMON.map((t, i) => ({ t, rare: false, id: "c" + i })), r).slice(0, m.common);
+    const commons = shuffle(COMMON.concat(MOVIES).map((t, i) => ({ t, rare: false, nod: i >= COMMON.length, id: "c" + i })), r).slice(0, m.common);
     const rares = shuffle(RARE.map((t, i) => ({ t, rare: true, id: "r" + i })), r).slice(0, m.rare);
     const cells = shuffle(commons.concat(rares), r);
     cells.splice(12, 0, { t: FREE, free: true, id: "free" });
@@ -662,9 +697,9 @@ footer a { color: inherit; }
       const b = document.createElement("button");
       b.type = "button";
       b.id = "sq-" + p + "-" + i;
-      b.className = "sq" + (c.rare ? " rare" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
+      b.className = "sq" + (c.rare ? " rare" : "") + (c.nod ? " nod" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
       b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (deep cut)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
+      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (deep cut)" : "") + (c.nod ? " (holiday classic)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
       if (c.free) b.setAttribute("aria-disabled", "true");
       const span = document.createElement("span");
       span.className = "txt";
