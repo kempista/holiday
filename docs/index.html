@@ -259,6 +259,27 @@ h1 {
 .toast p { margin: 0 0 6px; color: var(--muted); }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+.key { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+.key h2 { margin: 0; font-size: 1.05rem; }
+.key dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+.key dt { display: flex; justify-content: center; }
+.key dd { margin: 0; font-size: .9rem; color: var(--muted); }
+.key dd b { color: var(--ink); font-weight: 600; }
+.swatch {
+  position: relative; width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper);
+  display: grid; place-items: center; font: 700 10px var(--f-body); color: var(--ink); flex: none;
+}
+.swatch.rare::before { content: "★"; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--gold); }
+.swatch.on { background: var(--berry-soft); border-color: var(--berry); }
+.swatch.on::after, .swatch.win::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 3px solid var(--berry); opacity: .6; transform: rotate(-12deg); }
+.swatch.win { background: var(--gold-soft); border-color: var(--gold); }
+.swatch.win::after { border-color: var(--gold); opacity: .9; }
+.swatch.free { font-family: var(--f-display); font-weight: 400; font-size: 15px; color: var(--berry); background: var(--berry-soft); border-color: var(--berry); }
+.swatch.num { width: auto; padding: 0 6px; font: 500 11px var(--f-mono); color: var(--muted); border-style: dashed; }
+.key .styles { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.key .styles p { margin: 0; font-size: .9rem; color: var(--muted); max-width: 62ch; }
+.key .styles b { color: var(--ink); }
+
 footer { text-align: center; color: var(--muted); font-size: .8rem; }
 footer a { color: inherit; }
 
@@ -335,6 +356,26 @@ footer a { color: inherit; }
       <span><b>Two players on this device</b><small>Only one phone or tablet between you? Each player gets their own card.</small></span>
       <input type="checkbox" id="twoToggle" role="switch">
     </label>
+  </section>
+
+  <section class="key" id="key" aria-labelledby="keyTitle">
+    <h2 id="keyTitle">Key</h2>
+    <dl>
+      <dt><span class="swatch rare" aria-hidden="true"></span></dt>
+      <dd><b>Star: a deep cut.</b> A rarer moment that only some of these movies have. Deep cuts are only on Deep cuts cards.</dd>
+      <dt><span class="swatch on" aria-hidden="true"></span></dt>
+      <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
+      <dt><span class="swatch win" aria-hidden="true"></span></dt>
+      <dd><b>Gold: part of a bingo.</b> Five in a row, a column or a diagonal.</dd>
+      <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
+      <dd><b>Free square.</b> The center is always marked: there is always snow on the ground.</dd>
+      <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
+      <dd><b>Card number.</b> The same number and style deal the same card on any phone, here or in the app.</dd>
+    </dl>
+    <div class="styles">
+      <p><b>Classic</b> cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face. Expect to fill a card.</p>
+      <p><b>Deep cuts</b> are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie.</p>
+    </div>
   </section>
 
   <footer id="footer">
@@ -668,14 +709,14 @@ footer a { color: inherit; }
     if (!wide) {
       a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox")];
       if (two()) a.push(P("twoBar"), P("scoreboard"), cardEl(S.active)); else a.push(cardEl(0));
-      a.push(P("actions"), P("friends"), P("footer"));
+      a.push(P("actions"), P("friends"), P("key"), P("footer"));
       b = [];
     } else if (!two()) {
-      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), P("actions"), P("friends"), P("footer")];
+      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), P("actions"), P("friends"), P("key"), P("footer")];
       b = [cardEl(0)];
     } else {
       a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), cardEl(0), P("actions")];
-      b = [P("twoBar"), cardEl(1), P("friends"), P("footer")];
+      b = [P("twoBar"), cardEl(1), P("friends"), P("key"), P("footer")];
     }
     // Keep focus where it was if the focused element survives the move.
     const focused = document.activeElement && document.activeElement.id;

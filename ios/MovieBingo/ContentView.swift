@@ -127,6 +127,7 @@ struct ContentView: View {
                 }
                 actions
                 friendsPanel
+                KeyPanel()
                 footer
             }
             .frame(maxWidth: 640)
@@ -152,6 +153,7 @@ struct ContentView: View {
                 actions
                 if !store.isTwoPlayer {
                     friendsPanel
+                    KeyPanel()
                     footer
                 }
             }
@@ -166,6 +168,7 @@ struct ContentView: View {
                     twoPlayerBar
                     CardView(player: 1, onRename: startRename)
                     friendsPanel
+                    KeyPanel()
                     footer
                 } else {
                     CardView(player: 0, onRename: startRename)
