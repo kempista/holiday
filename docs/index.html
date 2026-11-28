@@ -507,7 +507,7 @@ footer a { color: inherit; }
     "Count of days until Christmas on screen"
   ];
   const FREE = "Snow on the ground";
-  const MODES = { classic: { common: 19, rare: 5, salt: 1 }, deep: { common: 10, rare: 14, salt: 2 } };
+  const MODES = { classic: { common: 24, rare: 0, salt: 1 }, deep: { common: 10, rare: 14, salt: 2 } };
   const LINES = [];
   for (let i = 0; i < 5; i++) {
     LINES.push([0,1,2,3,4].map(c => i * 5 + c));
@@ -517,7 +517,7 @@ footer a { color: inherit; }
   // Set to true in the Claude artifact copy, where links with ?card= and installing aren't available.
   const ARTIFACT = false;
   const NAMES = ["Player 1", "Player 2"];
-  const KEY = "mistletoe-bingo-v3", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
+  const KEY = "mistletoe-bingo-v4", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
 
   const $ = id => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -637,7 +637,7 @@ footer a { color: inherit; }
     const st = document.createElement("div");
     st.className = "status";
     st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
-      + '<span><span class="star">★</span> deep cut</span>'
+      + (S.mode === "deep" ? '<span><span class="star">★</span> deep cut</span>' : "")
       + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
     card.append(st);
     return card;

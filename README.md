@@ -21,7 +21,7 @@ The `index.html` at the top of the repository only forwards to `docs/`, in case 
 ## How to play
 
 - Tap a square when it happens. Rows, columns and diagonals score; the center is free.
-- **Classic** cards are mostly common moments. **Deep cuts** mix in rarer ones (marked ★).
+- **Classic** cards use only the common moments. **Deep cuts** mix in rarer ones (marked ★).
 - **Share my card** sends a link that opens straight to your card. Or type a friend's card number.
 - **Two players on this device** is optional, for when you're sharing one phone or tablet.
 - Marks, the movie title and the Light / Dark / Auto setting are saved in the browser.

@@ -15,8 +15,9 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 
     /// How many common and rare squares a card of this style gets (24 in total).
-    var commonCount: Int { self == .classic ? 19 : 10 }
-    var rareCount: Int { self == .classic ? 5 : 14 }
+    /// Classic uses only common moments; the rare ones appear only in Deep cuts.
+    var commonCount: Int { self == .classic ? 24 : 10 }
+    var rareCount: Int { self == .classic ? 0 : 14 }
 
     /// Mixed into the seed so the same card number gives a different card in each style.
     var salt: UInt32 { self == .classic ? 1 : 2 }
