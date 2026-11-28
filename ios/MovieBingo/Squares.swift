@@ -1,5 +1,5 @@
 // The bingo squares. Keep these lists in the same order as docs/index.html: card numbers
-// deal the same card on the web and in the app only while all three lists match exactly.
+// deal the same card on the web and in the app only while all four lists match exactly.
 // Adding or reordering squares changes which card every number deals.
 
 enum Squares {
@@ -185,5 +185,33 @@ enum Squares {
         "Ending set at the airport or bus station",
         "Ghost of a relative helps out",
         "Count of days until Christmas on screen"
+    ]
+
+    /// Rarer nods to famous holiday movies. Dealt as deep cuts, shown with a star and a TV icon.
+    static let movieDeepCuts: [String] = [
+        "Crawling through an air vent",
+        "Barefoot after a “fists with your toes” tip",
+        "Office Christmas party in a skyscraper",
+        "Kid drummer runs through airport security",
+        "A disappointing CD instead of the necklace",
+        "Washed-up rock star's Christmas single",
+        "Scary neighbor with a shovel turns out kind",
+        "Fake party staged with cardboard cutouts",
+        "Aftershave slap and scream",
+        "Someone sees the world as if they'd never been born",
+        "Neighbors' donations save the family bank",
+        "Dance floor opens over a pool",
+        "“Fra-GEE-lay” (must be Italian)",
+        "Kid so bundled up they can't lower their arms",
+        "Christmas dinner at a Chinese restaurant",
+        "Squirrel leaps out of the Christmas tree",
+        "Turkey so dry it deflates",
+        "Shower duet of “Baby, It's Cold Outside”",
+        "Store Santa called out as a fake",
+        "Letters to Santa dumped on a judge's desk",
+        "Dog wearing a single antler",
+        "A gift pet that comes with strict rules",
+        "Halloween crashes Christmas",
+        "Island of Misfit Toys nod"
     ]
 }
