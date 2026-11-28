@@ -244,7 +244,7 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
 
 <script>
 (() => {
-  // Append only: card numbers stay stable as long as existing entries keep their place.
+  // Adding squares changes which card each number deals, so bump KEY when the lists change.
   const COMMON = [
     "Big-city career woman goes back to her hometown",
     "Her boss calls on the big day",
@@ -295,7 +295,37 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
     "Santa-ish guy winks at the end",
     "Town festival needs saving",
     "Matching pajamas",
-    "Holiday-pun business name"
+    "Holiday-pun business name",
+    "She spills coffee on him",
+    "Meet-cute collision on the sidewalk",
+    "Gazebo covered in lights",
+    "Hero is a carpenter or handyman",
+    "Stringing popcorn or cranberries",
+    "Diner where everyone knows her name",
+    "Mom asks when she's settling down",
+    "Best friend exists only to give advice",
+    "Heels in the snow",
+    "Red coat on the heroine",
+    "Building a snowman",
+    "Choosing to stay in the small town",
+    "Turns down the big promotion",
+    "Christmas market stroll",
+    "Roasting chestnuts or s'mores",
+    "Late-night talk by the fireplace",
+    "Mayor runs the festival",
+    "Childhood photo of the couple together",
+    "Kid is sad about a missing parent",
+    "Hero sings or plays guitar",
+    "Pine-cone or wreath craft",
+    "Tree topper placed together",
+    "Snow starts as soon as they kiss",
+    "Shopping montage on Main Street",
+    "Overheard half a conversation",
+    "Ice skating rink in the town square",
+    "Car breaks down outside town",
+    "Red and green outfits on the couple",
+    "Hero has a beard and a golden retriever",
+    "She asks, “What are you doing here?”"
   ];
   const RARE = [
     "Tree tied to a car roof",
@@ -333,7 +363,37 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
     "Hero is secretly rich",
     "Someone falls into a snowbank",
     "Visible palm tree",
-    "Hanukkah gets one line"
+    "Hanukkah gets one line",
+    "Elf costume on an adult",
+    "Character is a toy designer",
+    "Mean girl from high school is back",
+    "Bakery with a secret family recipe",
+    "Love interest's name is Chase, Jake or Ben",
+    "Horse-drawn hayride",
+    "Christmas cookie exchange",
+    "Lighthouse decorated for Christmas",
+    "Celebrity hides out in the small town",
+    "Video call with the boss mid-snowball fight",
+    "Ballroom dance lesson",
+    "Parent hid a letter or gift for years",
+    "Speed-run engagement after one week",
+    "Hero's ex is also in town",
+    "Christmas tree falls over",
+    "Mall Santa turns out to be real",
+    "Recipe card in Grandma's handwriting",
+    "Ice fishing or frozen pond scene",
+    "Puppy as a Christmas gift",
+    "Character cries over a nutcracker",
+    "Radio DJ dedicates a song",
+    "Advent calendar with clues",
+    "Someone plays piano at a party",
+    "Ugly sweater contest",
+    "Mistletoe hung by a meddling relative",
+    "Fruitcake joke",
+    "Nobody wears a hat in a blizzard",
+    "Ending set at the airport or bus station",
+    "Ghost of a relative helps out",
+    "Count of days until Christmas on screen"
   ];
   const FREE = "Snow on the ground";
   const MODES = { classic: { common: 19, rare: 5, salt: 1 }, deep: { common: 10, rare: 14, salt: 2 } };
@@ -344,7 +404,7 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
   }
   LINES.push([0,6,12,18,24], [4,8,12,16,20]);
 
-  const KEY = "mistletoe-bingo-v1";
+  const KEY = "mistletoe-bingo-v2";
   const $ = id => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
