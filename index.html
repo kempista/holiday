@@ -97,6 +97,14 @@ h1 {
   content: ""; position: absolute; left: 18px; right: 18px; top: -1px; height: 5px; border-radius: 0 0 4px 4px;
   background: repeating-linear-gradient(-45deg, var(--berry) 0 8px, var(--paper) 8px 16px);
 }
+.movie { display: grid; gap: 2px; margin: 4px 2px 6px; }
+.movie label { font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.movie input {
+  font: 600 1.15rem var(--f-body); color: var(--ink); background: transparent; width: 100%; min-width: 0;
+  border: 0; border-bottom: 2px dashed var(--line); padding: 6px 2px; min-height: 44px; border-radius: 0;
+}
+.movie input::placeholder { color: var(--muted); font-weight: 500; opacity: .8; }
+.movie input:focus { border-bottom-color: var(--berry); }
 .letters, .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .letters span {
   font-family: var(--f-display); font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.1;
@@ -214,6 +222,10 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
   </div>
 
   <section class="card" aria-label="Bingo card">
+    <div class="movie">
+      <label for="movieTitle">Now watching</label>
+      <input id="movieTitle" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Type the movie's name, e.g. A Very Maple Christmas">
+    </div>
     <div class="letters" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
     <div class="grid" id="grid"></div>
     <div class="status">
@@ -462,6 +474,8 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
 
   function render() {
     $("cardNum").textContent = String(state.seed).padStart(4, "0");
+    const mt = $("movieTitle");
+    if (document.activeElement !== mt) mt.value = state.movie || "";
     document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
     const wins = countWins();
     const winSet = new Set(wins.flat());
@@ -510,10 +524,14 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
     $("toastMsg").textContent = all
       ? "Every single square. Go ahead and propose by the gazebo."
       : LINES_MSG[Math.min(n, LINES_MSG.length) - 1];
+    const movie = (state.movie || "").trim();
+    if (movie) $("toastMsg").textContent += " (" + movie + ")";
     $("overlay").hidden = false;
     $("toastOk").focus();
     burst();
   }
+  $("movieTitle").addEventListener("input", e => { state.movie = e.target.value; save(); });
+  $("movieTitle").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
   $("toastOk").addEventListener("click", () => { $("overlay").hidden = true; });
   $("overlay").addEventListener("click", e => { if (e.target.id === "overlay") $("overlay").hidden = true; });
   document.addEventListener("keydown", e => { if (e.key === "Escape") $("overlay").hidden = true; });
@@ -533,7 +551,9 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
   $("confirmNo").addEventListener("click", () => { $("confirmBox").hidden = true; pending = null; });
 
   function switchTo(seed, mode) {
+    const movie = state.movie || "";
     state = fresh(seed, mode);
+    state.movie = movie;
     cells = deal(seed, mode);
     lastBingos = 0;
     save(); render();
