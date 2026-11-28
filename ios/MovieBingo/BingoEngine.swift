@@ -140,13 +140,13 @@ struct BingoGame: Codable, Equatable, Sendable {
     }
 }
 
-/// One person's card. In Duo there are two.
+/// One person's card. In two-player mode there are two.
 struct Player: Codable, Equatable, Sendable {
     var name: String
     var game: BingoGame
 }
 
-/// Everything saved between launches: one player, or two playing as a duo on one device.
+/// Everything saved between launches: one player, or two sharing one device.
 /// Both players always share the card style and the movie title.
 struct BingoSession: Codable, Equatable, Sendable {
     var players: [Player]
@@ -158,7 +158,7 @@ struct BingoSession: Codable, Equatable, Sendable {
         BingoSession(players: [Player(name: name, game: game)], activePlayer: 0)
     }
 
-    var isDuo: Bool { players.count == 2 }
+    var isTwoPlayer: Bool { players.count == 2 }
     var mode: CardMode { players[0].game.mode }
     var movie: String { players[0].game.movie }
 
@@ -185,7 +185,7 @@ struct BingoSession: Codable, Equatable, Sendable {
 /// The message shown when a new line is completed.
 struct Celebration: Equatable, Identifiable, Sendable {
     let id = UUID()
-    /// Small line above the title, used in Duo for whose bingo it is.
+    /// Small line above the title, used in two-player mode for whose bingo it is.
     let eyebrow: String?
     let title: String
     let message: String
@@ -204,7 +204,7 @@ struct Celebration: Equatable, Identifiable, Sendable {
     /// The celebration for the player at `index` in a session.
     static func forPlayer(_ index: Int, in session: BingoSession) -> Celebration {
         let game = session.players[index].game
-        guard session.isDuo else { return forGame(game) }
+        guard session.isTwoPlayer else { return forGame(game) }
         let name = session.displayName(index)
         let rival = session.players[1 - index].game
         let first = game.winningLines.count == 1 && rival.winningLines.isEmpty

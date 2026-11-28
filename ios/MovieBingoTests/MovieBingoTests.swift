@@ -180,27 +180,27 @@ final class StoreTests: XCTestCase {
         old.toggle(2)
         defaults.set(try JSONEncoder().encode(old), forKey: GameStore.legacyStorageKey)
         let store = GameStore(defaults: defaults)
-        XCTAssertFalse(store.isDuo)
+        XCTAssertFalse(store.isTwoPlayer)
         XCTAssertEqual(store.game, old)
     }
 }
 
 @MainActor
-final class DuoTests: XCTestCase {
+final class TwoPlayerTests: XCTestCase {
     private var defaults: UserDefaults!
-    private let suite = "MovieBingoDuoTests"
+    private let suite = "MovieBingoTwoPlayerTests"
 
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
     }
 
-    func testTurningOnDuoDealsADifferentCardWithSameStyleAndMovie() {
+    func testTurningOnTwoPlayerDealsADifferentCardWithSameStyleAndMovie() {
         let store = GameStore(defaults: defaults)
         store.setMode(.deep)
         store.setMovie("Holiday Hearts")
-        store.setDuo(true)
-        XCTAssertTrue(store.isDuo)
+        store.setTwoPlayer(true)
+        XCTAssertTrue(store.isTwoPlayer)
         XCTAssertNotEqual(store.game(for: 0).seed, store.game(for: 1).seed)
         XCTAssertEqual(store.game(for: 1).mode, .deep)
         XCTAssertEqual(store.game(for: 1).movie, "Holiday Hearts")
@@ -210,7 +210,7 @@ final class DuoTests: XCTestCase {
 
     func testEachPlayerMarksTheirOwnCard() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         store.toggle(0, player: 1)
         XCTAssertFalse(store.game(for: 0).marked[0])
         XCTAssertTrue(store.game(for: 1).marked[0])
@@ -221,9 +221,9 @@ final class DuoTests: XCTestCase {
         XCTAssertFalse(store.game(for: 0).marked[3])
     }
 
-    func testFirstBingoInDuoNamesTheWinner() {
+    func testFirstBingoInTwoPlayerNamesTheWinner() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         store.rename(player: 1, to: "Sam")
         for i in 0..<5 { store.toggle(i, player: 1) }
         XCTAssertEqual(store.celebration?.eyebrow, "Sam is first to bingo!")
@@ -235,7 +235,7 @@ final class DuoTests: XCTestCase {
 
     func testMovieAndStyleStaySharedAcrossPlayers() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         store.setMovie("Snowed Inn")
         store.setMode(.deep)
         XCTAssertEqual(store.game(for: 0).movie, "Snowed Inn")
@@ -246,7 +246,7 @@ final class DuoTests: XCTestCase {
 
     func testNewCardsAreDifferentForEachPlayer() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         for _ in 0..<20 {
             store.newCard()
             XCTAssertNotEqual(store.game(for: 0).seed, store.game(for: 1).seed)
@@ -255,7 +255,7 @@ final class DuoTests: XCTestCase {
 
     func testCardNumberOnlyChangesTheShownPlayer() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         let first = store.game(for: 0).seed
         store.selectPlayer(1)
         store.play(cardNumber: 1225)
@@ -265,14 +265,14 @@ final class DuoTests: XCTestCase {
 
     func testBlankNameFallsBackToDefault() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         store.rename(player: 0, to: "   ")
         XCTAssertEqual(store.name(for: 0), "Player 1")
     }
 
-    func testDuoIsRestoredAfterRelaunch() {
+    func testTwoPlayerIsRestoredAfterRelaunch() {
         let store = GameStore(defaults: defaults)
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         store.rename(player: 0, to: "Alex")
         store.toggle(6, player: 1)
         store.selectPlayer(1)
@@ -283,15 +283,42 @@ final class DuoTests: XCTestCase {
         XCTAssertEqual(relaunched.cells[1], BingoDeck.deal(seed: store.game(for: 1).seed, mode: store.mode))
     }
 
-    func testTurningDuoOffKeepsPlayerOne() {
+    func testTurningTwoPlayerOffKeepsPlayerOne() {
         let store = GameStore(defaults: defaults)
         store.toggle(0)
         let mine = store.game
-        store.setDuo(true)
+        store.setTwoPlayer(true)
         store.selectPlayer(1)
-        store.setDuo(false)
-        XCTAssertFalse(store.isDuo)
+        store.setTwoPlayer(false)
+        XCTAssertFalse(store.isTwoPlayer)
         XCTAssertEqual(store.activePlayer, 0)
         XCTAssertEqual(store.game, mine)
+    }
+}
+
+final class SplitLayoutTests: XCTestCase {
+    func testUnfoldedScreenSplitsAtTheFold() {
+        // A vertical fold down the middle of an unfolded screen.
+        let split = SplitColumns.make(size: CGSize(width: 820, height: 760), fold: CGRect(x: 405, y: 0, width: 10, height: 760))
+        XCTAssertEqual(split, SplitColumns(leading: 405, gap: 10, trailing: 405))
+    }
+
+    func testFoldIsUsedEvenBelowTheWideScreenWidth() {
+        let split = SplitColumns.make(size: CGSize(width: 680, height: 700), fold: CGRect(x: 340, y: 0, width: 0, height: 700))
+        XCTAssertEqual(split, SplitColumns(leading: 340, gap: 0, trailing: 340))
+    }
+
+    func testHorizontalFoldFallsBackToHalves() {
+        let split = SplitColumns.make(size: CGSize(width: 900, height: 700), fold: CGRect(x: 0, y: 345, width: 900, height: 10))
+        XCTAssertEqual(split, SplitColumns(leading: 450, gap: 0, trailing: 450))
+    }
+
+    func testPhoneGetsOneColumn() {
+        XCTAssertNil(SplitColumns.make(size: CGSize(width: 393, height: 852), fold: nil))
+    }
+
+    func testWideScreenWithoutFoldSplitsInHalf() {
+        let split = SplitColumns.make(size: CGSize(width: 1024, height: 768), fold: nil)
+        XCTAssertEqual(split, SplitColumns(leading: 512, gap: 0, trailing: 512))
     }
 }

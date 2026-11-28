@@ -25,14 +25,14 @@ final class GameStore {
 
     // MARK: Reading
 
-    var isDuo: Bool { session.isDuo }
+    var isTwoPlayer: Bool { session.isTwoPlayer }
     var activePlayer: Int { session.activePlayer }
     /// The card of the player whose turn it is on screen.
     var game: BingoGame { session.players[session.activePlayer].game }
     var mode: CardMode { session.mode }
     var movie: String { session.movie }
 
-    // These clamp the index: a card animating out after Duo is turned off can still ask for player 2.
+    // These clamp the index: a card animating out after two-player mode is turned off can still ask for player 2.
     func game(for player: Int) -> BingoGame { session.players[clamped(player)].game }
     func cells(for player: Int) -> [BingoCell] { cells[min(max(player, 0), cells.count - 1)] }
     func name(for player: Int) -> String { session.displayName(clamped(player)) }
@@ -74,9 +74,9 @@ final class GameStore {
         save()
     }
 
-    /// Turns Duo on (dealing player 2 a different card) or off (removing player 2).
-    func setDuo(_ on: Bool) {
-        guard on != session.isDuo else { return }
+    /// Turns two-player mode on (dealing player 2 a different card) or off (removing player 2).
+    func setTwoPlayer(_ on: Bool) {
+        guard on != session.isTwoPlayer else { return }
         if on {
             let game = BingoGame.fresh(seed: session.unusedCardNumber(), mode: session.mode, movie: session.movie)
             session.players.append(Player(name: BingoSession.defaultNames[1], game: game))

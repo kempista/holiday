@@ -4,7 +4,7 @@ The native SwiftUI version of the bingo card in `../index.html`. Fully offline, 
 
 ## Run it
 
-You need a Mac with Xcode 16 or later.
+You need a Mac with **Xcode 27.1 or later** (the iPhone Duo layout uses the iOS 27.1 SDK). The app still runs on iOS 17 and up.
 
 1. Open `MovieBingo.xcodeproj`.
 2. Pick an iPhone simulator, or your own iPhone or iPad, and press Run.
@@ -15,18 +15,21 @@ Run the tests with ⌘U, or from Terminal:
 
 ```
 xcodebuild test -project MovieBingo.xcodeproj -scheme MovieBingo \
-  -destination 'platform=iOS Simulator,name=iPhone 16'
+  -destination 'platform=iOS Simulator,name=iPhone Duo'
 ```
 
 ## Features
 
-- **Solo or Duo.** Duo gives two people on one device their own cards for the same movie.
-  On iPhone, tap a player's score to switch cards; on iPad both cards sit side by side.
-  Tap the pencil to rename a player. The first bingo names the winner.
+- **One card per phone.** Each person plays on their own iPhone (or the web page). Share your
+  card number so a friend can play the same card, or everyone deals their own and races.
+- **iPhone Duo.** Folded, the app is a normal one-column phone layout. Unfolded, it splits at the
+  fold: controls on one half and your card on the other, so no square ever sits on the crease.
+  iPad and iPhone in landscape get the same two-pane layout split down the middle.
+- **Two players on this phone** (optional, under Playing with friends). Each player gets a card.
+  On a phone, tap a player's score to switch cards; unfolded or on iPad, one card sits on each half.
 - **Light, Dark or Match iPhone**, from the button at the top right. The app icon has light,
-  dark and tinted versions for iOS 18 home screens.
-- Card numbers, Classic and Deep cuts styles, the movie title, saved progress, haptics,
-  Keep screen on, and sharing your card number.
+  dark and tinted versions.
+- Classic and Deep cuts styles, the movie title, saved progress, haptics, Keep screen on.
 
 ## What's inside
 
@@ -36,7 +39,8 @@ xcodebuild test -project MovieBingo.xcodeproj -scheme MovieBingo \
 | `BingoEngine.swift` | Dealing cards, wins, and the saved game. No UI code |
 | `GameStore.swift` | Applies taps for one or two players and saves after every change |
 | `Appearance.swift` | The Light / Dark / Match iPhone setting |
-| `ContentView.swift`, `BingoGridView.swift`, `Effects.swift` | The screens, snowfall and the Bingo! card |
+| `ContentView.swift` | The screen, including the fold-aware two-pane layout (`SplitColumns`) |
+| `BingoGridView.swift`, `Effects.swift` | The card, snowfall and the Bingo! message |
 
 Card numbers deal the same card in the app and on the web page, so friends can mix
 phones and browsers. The tests check this against values computed from the web code.

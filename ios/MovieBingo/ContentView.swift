@@ -5,7 +5,6 @@ struct ContentView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
@@ -19,50 +18,39 @@ struct ContentView: View {
     @State private var burstDate: Date?
     @FocusState private var movieFieldFocused: Bool
 
-    /// Two cards side by side on iPad and other wide screens; one at a time on iPhone.
-    private var sideBySide: Bool { store.isDuo && sizeClass == .regular }
-
     var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
+        GeometryReader { proxy in
+            let split = SplitColumns.make(in: proxy)
+            ZStack {
+                Theme.background.ignoresSafeArea()
 
-            if !reduceMotion {
-                SnowfallView(burstDate: burstDate)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-
-            ScrollView {
-                VStack(spacing: 18) {
-                    header
-                    controlsBar
-                    moviePanel
-                    cards
-                    actions
-                    partyHelp
-                    Text("Marks are saved on this device, so you can leave the app during the commercials.")
-                        .font(Theme.body(.footnote))
-                        .foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center)
+                if !reduceMotion {
+                    SnowfallView(burstDate: burstDate)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .frame(maxWidth: sideBySide ? 1100 : 640)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
 
-            if let celebration = store.celebration {
-                CelebrationView(celebration: celebration) {
-                    withAnimation(.easeOut(duration: 0.2)) { store.celebration = nil }
+                if let split {
+                    splitLayout(split, height: proxy.size.height)
+                } else {
+                    singleColumn
                 }
-                .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
-                .zIndex(2)
+
+                if let celebration = store.celebration {
+                    CelebrationView(celebration: celebration) {
+                        withAnimation(.easeOut(duration: 0.2)) { store.celebration = nil }
+                    }
+                    // On a split screen, keep the message on the card's half, clear of the fold.
+                    .padding(.leading, split.map { $0.leading + $0.gap } ?? 0)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
+                    .zIndex(2)
+                }
             }
+            .animation(reduceMotion ? nil : .smooth, value: split)
         }
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: store.celebration)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: store.isDuo)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: store.isTwoPlayer)
         .tint(Theme.berry)
         .onAppear {
             movieTitle = store.movie
@@ -104,7 +92,7 @@ struct ContentView: View {
             }
             Button("Cancel", role: .cancel) { cardNumberEntry = "" }
         } message: {
-            Text("Enter a number from 1 to 9999. Friends on the same number and style get the same card, in the app or on the web.")
+            Text("Enter the number from a friend's card, from 1 to 9999. The same number and style give the same card, in the app or on the web.")
         }
         .alert("Rename player", isPresented: Binding(get: { renamingPlayer != nil }, set: { if !$0 { renamingPlayer = nil } })) {
             TextField("Name", text: $nameEntry)
@@ -115,6 +103,89 @@ struct ContentView: View {
             }
             Button("Cancel", role: .cancel) { renamingPlayer = nil }
         }
+    }
+
+    // MARK: Layouts
+
+    /// iPhone, folded iPhone Duo, and other narrow screens: everything in one scrolling column.
+    private var singleColumn: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                header
+                stylePicker
+                moviePanel
+                if store.isTwoPlayer {
+                    VStack(spacing: 12) {
+                        twoPlayerBar
+                        Scoreboard()
+                        CardView(player: store.activePlayer, onRename: startRename)
+                            .id(store.activePlayer)
+                            .transition(.opacity)
+                    }
+                } else {
+                    CardView(player: 0, onRename: startRename)
+                }
+                actions
+                friendsPanel
+                footer
+            }
+            .frame(maxWidth: 640)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// Unfolded iPhone Duo, iPad and other wide screens: two panes, one on each side of the fold.
+    /// One player: controls on the leading half, the card on the trailing half.
+    /// Two players: one card on each half.
+    private func splitLayout(_ split: SplitColumns, height: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            pane(height: height, centered: false) {
+                header
+                stylePicker
+                moviePanel
+                if store.isTwoPlayer {
+                    CardView(player: 0, onRename: startRename)
+                }
+                actions
+                if !store.isTwoPlayer {
+                    friendsPanel
+                    footer
+                }
+            }
+            .frame(width: split.leading)
+
+            Color.clear
+                .frame(width: split.gap)
+                .accessibilityHidden(true)
+
+            pane(height: height, centered: !store.isTwoPlayer) {
+                if store.isTwoPlayer {
+                    twoPlayerBar
+                    CardView(player: 1, onRename: startRename)
+                    friendsPanel
+                    footer
+                } else {
+                    CardView(player: 0, onRename: startRename)
+                }
+            }
+            .frame(width: split.trailing)
+        }
+    }
+
+    private func pane<Content: View>(height: CGFloat, centered: Bool, @ViewBuilder content: () -> Content) -> some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                content()
+            }
+            .frame(maxWidth: 560)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: centered ? max(height - 32, 0) : nil, alignment: centered ? .center : .top)
+        }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     // MARK: Sections
@@ -131,7 +202,7 @@ struct ContentView: View {
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
-            Text(store.isDuo
+            Text(store.isTwoPlayer
                  ? "Two cards, one movie. Whoever spots it taps it on their own card."
                  : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.")
                 .font(Theme.body(.subheadline))
@@ -158,20 +229,6 @@ struct ContentView: View {
         .accessibilityLabel("Appearance: \(appearance.title)")
     }
 
-    private var controlsBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                stylePicker
-                Spacer(minLength: 8)
-                playersPicker
-            }
-            VStack(spacing: 10) {
-                stylePicker
-                playersPicker
-            }
-        }
-    }
-
     private var stylePicker: some View {
         Picker("Card style", selection: Binding(
             get: { store.mode },
@@ -182,23 +239,7 @@ struct ContentView: View {
             }
         }
         .pickerStyle(.segmented)
-        .frame(minWidth: 200, maxWidth: 260)
-    }
-
-    private var playersPicker: some View {
-        Picker("Players", selection: Binding(
-            get: { store.isDuo },
-            set: { duo in
-                if duo { store.setDuo(true) }
-                else if store.game(for: 1).hasPlayerMarks { request(.solo) }
-                else { store.setDuo(false) }
-            }
-        )) {
-            Text("Solo").tag(false)
-            Text("Duo").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .frame(minWidth: 160, maxWidth: 200)
+        .frame(maxWidth: 320)
     }
 
     private var moviePanel: some View {
@@ -228,22 +269,17 @@ struct ContentView: View {
         .padding(.horizontal, 4)
     }
 
-    @ViewBuilder
-    private var cards: some View {
-        if sideBySide {
-            HStack(alignment: .top, spacing: 18) {
-                CardView(player: 0, onRename: startRename)
-                CardView(player: 1, onRename: startRename)
-            }
-        } else if store.isDuo {
-            VStack(spacing: 12) {
-                Scoreboard()
-                CardView(player: store.activePlayer, onRename: startRename)
-                    .id(store.activePlayer)
-                    .transition(.opacity)
-            }
-        } else {
-            CardView(player: 0, onRename: startRename)
+    /// Shown only in two-player mode, with a quick way back to one card.
+    private var twoPlayerBar: some View {
+        HStack {
+            Label("TWO PLAYERS ON THIS PHONE", systemImage: "person.2.fill")
+                .font(Theme.body(.caption, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(Theme.muted)
+            Spacer(minLength: 8)
+            Button("One player") { setTwoPlayer(false) }
+                .font(Theme.body(.subheadline, weight: .semibold))
+                .frame(minHeight: 44)
         }
     }
 
@@ -257,7 +293,7 @@ struct ContentView: View {
     @ViewBuilder
     private var actionButtons: some View {
         Button { request(.newCard) } label: {
-            Label(store.isDuo ? "New cards" : "New card", systemImage: "rectangle.stack.badge.plus")
+            Label(store.isTwoPlayer ? "New cards" : "New card", systemImage: "rectangle.stack.badge.plus")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(PillButtonStyle(filled: true))
@@ -277,56 +313,93 @@ struct ContentView: View {
         .buttonStyle(PillButtonStyle(filled: keepScreenOn, fill: Theme.pine))
     }
 
-    private var partyHelp: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Watching together on one device? Switch to Duo for two cards. Watching apart? Everyone deals their own card, and anyone can replay or share a card by its number. Classic and Deep cuts give different cards for the same number.")
-                    .font(Theme.body(.subheadline))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Button { showCardNumberPrompt = true } label: {
-                        Label("Play a card number", systemImage: "number")
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(PillButtonStyle(filled: false))
+    /// The main way to play together: everyone on their own phone, sharing card numbers.
+    /// Two players on one phone is an option at the bottom.
+    private var friendsPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Playing with friends")
+                .font(Theme.body(.headline, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("Everyone plays on their own phone, or on the web. Send your card number so a friend can play the very same card, or let everyone deal their own and race to the first bingo.")
+                .font(Theme.body(.subheadline))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
-                    ShareLink(item: shareText) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(PillButtonStyle(filled: false))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { friendButtons }
+                VStack(spacing: 8) { friendButtons }
+            }
+
+            Divider().overlay(Theme.line)
+
+            Toggle(isOn: Binding(get: { store.isTwoPlayer }, set: { setTwoPlayer($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Two players on this phone")
+                        .font(Theme.body(.subheadline, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text("Only one phone between you? Each player gets their own card.")
+                        .font(Theme.body(.caption))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 8)
-        } label: {
-            Text("Playing with friends?")
-                .font(Theme.body(.body, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .frame(minHeight: 44)
+            .tint(Theme.pine)
+            .frame(minHeight: 44)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 4)
+        .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.paper))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1))
     }
 
+    @ViewBuilder
+    private var friendButtons: some View {
+        ShareLink(item: shareText) {
+            Label(store.isTwoPlayer ? "Share our cards" : "Share my card", systemImage: "square.and.arrow.up")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(PillButtonStyle(filled: true, fill: Theme.pine))
+
+        Button { showCardNumberPrompt = true } label: {
+            Label("Enter a card number", systemImage: "number")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(PillButtonStyle(filled: false))
+    }
+
+    private var footer: some View {
+        Text("Marks are saved on this device, so you can leave the app during the commercials.")
+            .font(Theme.body(.footnote))
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+    }
+
     private var cardNumberPromptTitle: String {
-        store.isDuo ? "Card number for \(store.name(for: store.activePlayer))" : "Play a card number"
+        store.isTwoPlayer ? "Card number for \(store.name(for: store.activePlayer))" : "Play a card number"
     }
 
     private var shareText: String {
         let movie = store.movie.trimmingCharacters(in: .whitespacesAndNewlines)
         let watching = movie.isEmpty ? "" : " during \(movie)"
         let cards = store.session.players.indices
-            .map { store.isDuo ? "\(store.name(for: $0)) is on card \(store.game(for: $0).cardNumberText)" : "I'm on card \(store.game(for: $0).cardNumberText)" }
+            .map { store.isTwoPlayer ? "\(store.name(for: $0)) is on card \(store.game(for: $0).cardNumberText)" : "I'm on card \(store.game(for: $0).cardNumberText)" }
             .joined(separator: ", ")
-        return "Play Mistletoe Movie Bingo with me\(watching)! \(cards) (\(store.mode.title))."
+        return "Play Mistletoe Movie Bingo with me\(watching)! \(cards) (\(store.mode.title)). Open the app, tap Enter a card number, and type it in."
     }
 
     private func startRename(_ player: Int) {
         nameEntry = store.name(for: player)
         renamingPlayer = player
+    }
+
+    private func setTwoPlayer(_ on: Bool) {
+        if on {
+            store.setTwoPlayer(true)
+        } else if store.isTwoPlayer && store.game(for: 1).hasPlayerMarks {
+            request(.solo)
+        } else {
+            store.setTwoPlayer(false)
+        }
     }
 
     // MARK: Changes that clear cards
@@ -345,9 +418,50 @@ struct ContentView: View {
         case .clear: store.clearMarks()
         case .mode(let mode): store.setMode(mode)
         case .cardNumber(let n): store.play(cardNumber: n)
-        case .solo: store.setDuo(false)
+        case .solo: store.setTwoPlayer(false)
         }
         pendingChange = nil
+    }
+}
+
+/// How to divide a wide screen into two panes.
+struct SplitColumns: Equatable {
+    var leading: CGFloat
+    var gap: CGFloat
+    var trailing: CGFloat
+
+    /// Narrowest pane that still fits a comfortable card.
+    static let minimumPaneWidth: CGFloat = 320
+
+    /// Splits at the fold on an unfolded iPhone Duo, or down the middle on any screen at least
+    /// 700 points wide (iPad, iPhone in landscape). Returns nil for a single column.
+    @MainActor
+    static func make(in proxy: GeometryProxy) -> SplitColumns? {
+        make(size: proxy.size, fold: verticalFold(in: proxy))
+    }
+
+    /// The layout decision on its own, so it can be tested without a device.
+    static func make(size: CGSize, fold: CGRect?) -> SplitColumns? {
+        if let fold, fold.height >= fold.width {
+            let leading = max(fold.minX, 0)
+            let trailing = max(size.width - fold.maxX, 0)
+            if leading >= minimumPaneWidth && trailing >= minimumPaneWidth {
+                return SplitColumns(leading: leading, gap: fold.width, trailing: trailing)
+            }
+        }
+        guard size.width >= 700 else { return nil }
+        let half = (size.width / 2).rounded(.down)
+        return SplitColumns(leading: half, gap: 0, trailing: size.width - half)
+    }
+
+    /// The iPhone Duo fold in the proxy's coordinates, or nil on other devices and older iOS.
+    /// `includeInactive` reports the fold even while the screen is flat, so nothing sits on the crease.
+    @MainActor
+    private static func verticalFold(in proxy: GeometryProxy) -> CGRect? {
+        if #available(iOS 27.1, *) {
+            return proxy.reservedRegions(kind: .division, options: [.includeInactive]).first?.frame
+        }
+        return nil
     }
 }
 
@@ -369,13 +483,13 @@ enum PendingChange: Equatable {
 
     @MainActor
     func question(_ store: GameStore) -> String {
-        let duo = store.isDuo
+        let twoPlayer = store.isTwoPlayer
         switch self {
-        case .newCard: return duo ? "Deal new cards for both players?" : "Deal a new card?"
-        case .clear: return duo ? "Clear both cards?" : "Clear every mark on this card?"
+        case .newCard: return twoPlayer ? "Deal new cards for both players?" : "Deal a new card?"
+        case .clear: return twoPlayer ? "Clear both cards?" : "Clear every mark on this card?"
         case .mode: return "Switch card style? This deals new cards."
         case .cardNumber(let n):
-            let who = duo ? "\(store.name(for: store.activePlayer)) " : ""
+            let who = twoPlayer ? "\(store.name(for: store.activePlayer)) " : ""
             return "Switch \(who)to card \(String(format: "%04ld", n))?"
         case .solo: return "Go back to one player?"
         }
@@ -386,7 +500,7 @@ enum PendingChange: Equatable {
         switch self {
         case .solo: "\(store.name(for: 1))'s card and marks will be removed."
         case .cardNumber: "Marks on this card will be cleared. The movie title stays."
-        default: store.isDuo
+        default: store.isTwoPlayer
             ? "Marks on both cards will be cleared. Names and the movie title stay."
             : "Your marks on this card will be cleared. The movie title stays."
         }
@@ -404,7 +518,7 @@ enum PendingChange: Equatable {
 
 // MARK: Cards
 
-/// One player's card: name (in Duo), the grid, and the score line.
+/// One player's card: name (in two-player mode), the grid, and the score line.
 struct CardView: View {
     let player: Int
     let onRename: (Int) -> Void
@@ -414,7 +528,7 @@ struct CardView: View {
     var body: some View {
         let game = store.game(for: player)
         VStack(spacing: 10) {
-            if store.isDuo {
+            if store.isTwoPlayer {
                 HStack(spacing: 8) {
                     PlayerBadge(player: player)
                     Text(store.name(for: player))
@@ -466,7 +580,7 @@ struct CardView: View {
                 .stroke(Theme.line, lineWidth: 1)
         )
         .overlay(alignment: .top) {
-            CandyStripe(color: Theme.playerColor(store.isDuo ? player : 0))
+            CandyStripe(color: Theme.playerColor(store.isTwoPlayer ? player : 0))
                 .frame(height: 5)
                 .padding(.horizontal, 18)
                 .accessibilityHidden(true)
@@ -488,7 +602,7 @@ struct PlayerBadge: View {
     }
 }
 
-/// Duo on iPhone: whose card is showing, with each player's score. Tap to switch.
+/// Two players on a narrow screen: whose card is showing, with each player's score. Tap to switch.
 struct Scoreboard: View {
     @Environment(GameStore.self) private var store
 
@@ -602,9 +716,9 @@ struct CandyStripe: View {
         .environment(GameStore(defaults: UserDefaults(suiteName: "preview-solo")!))
 }
 
-#Preview("Duo") {
-    let store = GameStore(defaults: UserDefaults(suiteName: "preview-duo")!)
-    store.setDuo(true)
+#Preview("Two players") {
+    let store = GameStore(defaults: UserDefaults(suiteName: "preview-two")!)
+    store.setTwoPlayer(true)
     return ContentView()
         .environment(store)
 }

@@ -15,7 +15,7 @@ enum Theme {
     static let goldSoft = Color(light: 0xFBEFCF, dark: 0x3D3320)
     static let snow = Color(light: 0xFFFFFF, dark: 0xE6F0FA)
 
-    /// Duo colors. Both keep white text readable in light and dark.
+    /// Two-player colors. Both keep white text readable in light and dark.
     static let playerOne = Color(light: 0xB3213A, dark: 0xC93A54)
     static let playerTwo = Color(light: 0x1E6E8C, dark: 0x2A86A8)
 

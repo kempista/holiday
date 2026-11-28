@@ -7,6 +7,14 @@ struct BingoGridView: View {
     private let spacing: CGFloat = 6
     private let letters = ["B", "I", "N", "G", "O"]
 
+    /// Measured rather than read from the size class: an unfolded iPhone Duo reports a regular
+    /// width but each half is about phone-sized, so text is sized from the card itself.
+    @State private var gridWidth: CGFloat = 360
+
+    private var labelSize: CGFloat {
+        min(max((gridWidth / 5) * 0.17, 10.5), 16)
+    }
+
     var body: some View {
         let game = store.game(for: player)
         let winners = game.winningSquares
@@ -28,13 +36,15 @@ struct BingoGridView: View {
                     SquareView(
                         cell: cell,
                         isMarked: game.marked[index],
-                        isWinner: winners.contains(index)
+                        isWinner: winners.contains(index),
+                        labelSize: labelSize
                     ) {
                         store.toggle(index, player: player)
                     }
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .sensoryFeedback(.selection, trigger: game.marked)
     }
 }
@@ -43,10 +53,10 @@ struct SquareView: View {
     let cell: BingoCell
     let isMarked: Bool
     let isWinner: Bool
+    let labelSize: CGFloat
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Button(action: action) {
@@ -90,7 +100,7 @@ struct SquareView: View {
 
     @ViewBuilder
     private var label: some View {
-        let size: CGFloat = sizeClass == .regular ? 15 : 11.5
+        let size = labelSize
         if cell.isFree {
             VStack(spacing: 0) {
                 Text("Free")
