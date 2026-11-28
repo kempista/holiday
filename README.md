@@ -11,4 +11,4 @@ A bingo card to play while watching a cozy Christmas TV movie. Open `index.html`
 
 ## iPhone and iPad app
 
-A native SwiftUI version lives in [`ios/`](ios/README.md). Open `ios/MovieBingo.xcodeproj` in Xcode 16 or later and press Run. Card numbers deal the same card in the app and on the web page.
+A native SwiftUI version lives in [`ios/`](ios/README.md). Open `ios/MovieBingo.xcodeproj` in Xcode 27.1 or later and press Run. Card numbers deal the same card in the app and on the web page.
