@@ -1,0 +1,177 @@
+import XCTest
+@testable import MovieBingo
+
+final class DeckTests: XCTestCase {
+    // Expected values come from running the dealing code in bingo.html under Node,
+    // so these tests fail if the app and the web version ever deal different cards.
+
+    func testRandomNumbersMatchWebVersion() {
+        var rng = Mulberry32(seed: 1225 * 7919 + 1)
+        let values = (0..<3).map { _ in rng.next() }
+        XCTAssertEqual(values[0], 0.261398507049, accuracy: 1e-12)
+        XCTAssertEqual(values[1], 0.472483068472, accuracy: 1e-12)
+        XCTAssertEqual(values[2], 0.859707821393, accuracy: 1e-12)
+    }
+
+    func testClassicCardMatchesWebVersion() {
+        let ids = BingoDeck.deal(seed: 1225, mode: .classic).map(\.id)
+        XCTAssertEqual(ids, ["c6","c58","c66","c78","c74","c76","c77","r2","c57","c48","r64","c75","free","c16","c26","c44","c61","r48","c52","c29","r45","r51","c53","c11","c23"])
+    }
+
+    func testDeepCutCardMatchesWebVersion() {
+        let ids = BingoDeck.deal(seed: 42, mode: .deep).map(\.id)
+        XCTAssertEqual(ids, ["c70","r59","c33","r48","c46","r62","r2","c45","c76","c74","c35","r27","free","c28","r65","r56","r20","r0","r17","c75","r24","r36","r6","r57","c24"])
+    }
+
+    func testHighestCardNumberMatchesWebVersion() {
+        let ids = BingoDeck.deal(seed: 9999, mode: .classic).map(\.id)
+        XCTAssertEqual(ids, ["r55","c59","c45","c23","c53","c71","r49","c41","c19","c39","r59","c22","free","c4","c17","r35","c28","c56","c31","c75","c8","r20","c15","c50","c78"])
+    }
+
+    func testEveryCardHas24UniqueSquaresAndFreeCenter() {
+        for mode in CardMode.allCases {
+            for seed in [1, 2, 500, 1225, 9999] {
+                let cells = BingoDeck.deal(seed: seed, mode: mode)
+                XCTAssertEqual(cells.count, 25)
+                XCTAssertTrue(cells[12].isFree)
+                XCTAssertEqual(cells.filter(\.isFree).count, 1)
+                XCTAssertEqual(Set(cells.map(\.id)).count, 25)
+                XCTAssertEqual(cells.filter(\.isRare).count, mode.rareCount)
+                XCTAssertEqual(cells.filter { !$0.isRare && !$0.isFree }.count, mode.commonCount)
+            }
+        }
+    }
+
+    func testSquareListsHaveNoDuplicates() {
+        XCTAssertEqual(Set(Squares.common).count, Squares.common.count)
+        XCTAssertEqual(Set(Squares.rare).count, Squares.rare.count)
+        XCTAssertTrue(Set(Squares.common).isDisjoint(with: Squares.rare))
+        XCTAssertEqual(Squares.common.count, 80)
+        XCTAssertEqual(Squares.rare.count, 66)
+    }
+
+    func testTwelveWinningLines() {
+        XCTAssertEqual(BingoDeck.lines.count, 12)
+        XCTAssertTrue(BingoDeck.lines.allSatisfy { $0.count == 5 })
+        XCTAssertEqual(BingoDeck.lines.filter { $0.contains(12) }.count, 4)
+    }
+}
+
+final class GameTests: XCTestCase {
+    func testFreshGameHasOnlyFreeSquareMarked() {
+        let game = BingoGame.fresh(seed: 10, mode: .classic)
+        XCTAssertEqual(game.markedCount, 1)
+        XCTAssertFalse(game.hasPlayerMarks)
+        XCTAssertTrue(game.winningLines.isEmpty)
+        XCTAssertEqual(game.cardNumberText, "0010")
+    }
+
+    func testFreeSquareCannotBeUnmarked() {
+        var game = BingoGame.fresh(seed: 10, mode: .classic)
+        XCTAssertFalse(game.toggle(12))
+        XCTAssertTrue(game.marked[12])
+    }
+
+    func testRowColumnAndDiagonalWins() {
+        var game = BingoGame.fresh(seed: 10, mode: .classic)
+        for i in [0, 1, 2, 3] { game.toggle(i) }
+        XCTAssertTrue(game.winningLines.isEmpty)
+        game.toggle(4)
+        XCTAssertEqual(game.winningLines, [[0, 1, 2, 3, 4]])
+
+        // The middle column uses the free square.
+        for i in [2, 7, 17, 22] where !game.marked[i] { game.toggle(i) }
+        XCTAssertTrue(game.winningLines.contains([2, 7, 12, 17, 22]))
+
+        for i in [6, 18, 24] { game.toggle(i) }
+        XCTAssertTrue(game.winningLines.contains([0, 6, 12, 18, 24]))
+        XCTAssertEqual(game.winningLines.count, 3)
+    }
+
+    func testBlackout() {
+        var game = BingoGame.fresh(seed: 10, mode: .deep)
+        for i in 0..<25 where i != 12 { game.toggle(i) }
+        XCTAssertTrue(game.isBlackout)
+        XCTAssertEqual(game.winningLines.count, 12)
+        XCTAssertEqual(Celebration.forGame(game).title, "Blackout!")
+    }
+
+    func testCelebrationMentionsMovie() {
+        var game = BingoGame.fresh(seed: 10, mode: .classic, movie: "Christmas on Cranberry Lane")
+        for i in 0..<5 { game.toggle(i) }
+        let c = Celebration.forGame(game)
+        XCTAssertEqual(c.title, "Bingo!")
+        XCTAssertTrue(c.message.hasSuffix("(Christmas on Cranberry Lane)"))
+    }
+
+    func testSaveFormatRoundTrips() throws {
+        var game = BingoGame.fresh(seed: 77, mode: .deep, movie: "Snow Way Home")
+        game.toggle(3)
+        let decoded = try JSONDecoder().decode(BingoGame.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(decoded, game)
+    }
+}
+
+@MainActor
+final class StoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "MovieBingoTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testCompletingALineCelebrates() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)
+        for i in 0..<4 { store.toggle(i) }
+        XCTAssertNil(store.celebration)
+        store.toggle(4)
+        XCTAssertEqual(store.celebration?.title, "Bingo!")
+    }
+
+    func testUnmarkingDoesNotCelebrate() {
+        let store = GameStore(defaults: defaults)
+        for i in 0..<5 { store.toggle(i) }
+        store.celebration = nil
+        store.toggle(4)
+        XCTAssertNil(store.celebration)
+    }
+
+    func testGameIsRestoredAfterRelaunch() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 321)
+        store.setMode(.deep)
+        store.setMovie("A Very Maple Christmas")
+        store.toggle(7)
+
+        let relaunched = GameStore(defaults: defaults)
+        XCTAssertEqual(relaunched.game, store.game)
+        XCTAssertEqual(relaunched.cells, BingoDeck.deal(seed: 321, mode: .deep))
+    }
+
+    func testNewCardKeepsMovieAndClearsMarks() {
+        let store = GameStore(defaults: defaults)
+        store.setMovie("Mistletoe Mix-Up")
+        store.toggle(0)
+        store.newCard()
+        XCTAssertEqual(store.game.movie, "Mistletoe Mix-Up")
+        XCTAssertFalse(store.game.hasPlayerMarks)
+    }
+
+    func testOutOfRangeCardNumberIsRejected() {
+        let store = GameStore(defaults: defaults)
+        let before = store.game
+        XCTAssertFalse(store.play(cardNumber: 0))
+        XCTAssertFalse(store.play(cardNumber: 10_000))
+        XCTAssertEqual(store.game, before)
+    }
+
+    func testDamagedSaveStartsFresh() {
+        defaults.set(Data("not json".utf8), forKey: GameStore.storageKey)
+        let store = GameStore(defaults: defaults)
+        XCTAssertTrue(store.game.isValid)
+        XCTAssertEqual(store.game.markedCount, 1)
+    }
+}

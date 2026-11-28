@@ -8,3 +8,7 @@ A bingo card to play while watching a cozy Christmas TV movie. Open `index.html`
 - Marks are saved in the browser, so closing the tab is fine.
 
 `bingo.html` is the page source; `index.html` is the same page wrapped in a full HTML document.
+
+## iPhone and iPad app
+
+A native SwiftUI version lives in [`ios/`](ios/README.md). Open `ios/MovieBingo.xcodeproj` in Xcode 16 or later and press Run. Card numbers deal the same card in the app and on the web page.
