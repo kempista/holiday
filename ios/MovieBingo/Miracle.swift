@@ -1,29 +1,20 @@
 import SwiftUI
 
-/// The blue bar on a card while its Christmas Miracle is ready to use, or being used.
+/// The blue bar on a card while its player picks their Christmas Miracle square. There is no
+/// cancel: the pick has to be made now.
 struct MiracleBar: View {
-    let picking: Bool
-    let action: () -> Void
-
     var body: some View {
-        HStack(spacing: 10) {
-            (Text(picking ? "Christmas Miracle! " : "Christmas Miracle ready. ").bold().foregroundColor(Theme.miracle)
-             + Text(picking ? "Tap any open square to mark it free." : "Mark any one square for free."))
-                .font(Theme.body(.subheadline))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            Button(action: action) {
-                Text(picking ? "Cancel" : "Pick a square")
-                    .frame(minHeight: 40)
-            }
-            .buttonStyle(PillButtonStyle(filled: !picking, fill: Theme.miracle))
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.miracleSoft))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.miracle, lineWidth: 1))
-        .accessibilityElement(children: .combine)
+        (Text("Christmas Miracle! ").bold().foregroundColor(Theme.miracle)
+         + Text("Tap any open square to mark it free. Your pick can't be changed."))
+            .font(Theme.body(.subheadline))
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.miracleSoft))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.miracle, lineWidth: 1))
+            .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
@@ -31,7 +22,6 @@ struct MiracleBar: View {
 struct MiracleOfferView: View {
     let playerName: String?
     let onPick: () -> Void
-    let onLater: () -> Void
 
     @AccessibilityFocusState private var focused: Bool
 
@@ -40,7 +30,7 @@ struct MiracleOfferView: View {
             Theme.background.opacity(0.7)
                 .background(.ultraThinMaterial)
                 .ignoresSafeArea()
-                .onTapGesture(perform: onLater)
+                .onTapGesture(perform: onPick)
                 .accessibilityHidden(true)
 
             VStack(spacing: 10) {
@@ -56,7 +46,7 @@ struct MiracleOfferView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityFocused($focused)
                     .accessibilityAddTraits(.isHeader)
-                Text("You found this card's hidden miracle square. Pick any one square to mark for free. It turns blue and counts toward a bingo.")
+                Text("You found this card's hidden miracle square. Pick any one open square to mark for free right now. It turns blue, counts toward a bingo, and can't be changed.")
                     .font(Theme.body(.body))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -66,10 +56,6 @@ struct MiracleOfferView: View {
                 }
                 .buttonStyle(PillButtonStyle(filled: true, fill: Theme.miracle))
                 .padding(.top, 6)
-                Button(action: onLater) {
-                    Text("Later").frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(PillButtonStyle(filled: false))
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 22)

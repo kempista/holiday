@@ -16,7 +16,7 @@ struct KeyPanel: View {
                 KeyRow(swatch: .bingo, title: "Gold: a bingo.",
                        detail: "Five marked in a row, a column or a diagonal. Keep going for more lines, or mark every square for a blackout.")
                 KeyRow(swatch: .miracle, title: "Blue: a Christmas Miracle.",
-                       detail: "Every card hides one miracle square. Mark it and you get to mark any one other square for free. It turns blue and counts toward a bingo.")
+                       detail: "Every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. It turns blue, counts toward a bingo, and can't be changed.")
                 KeyRow(swatch: .free, title: "Free square.",
                        detail: "Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.")
                 KeyRow(swatch: .number, title: "Card number.",

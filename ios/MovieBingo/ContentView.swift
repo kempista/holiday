@@ -50,14 +50,7 @@ struct ContentView: View {
                 if let player = store.miracleOffer, store.celebration == nil {
                     MiracleOfferView(
                         playerName: store.isTwoPlayer ? store.name(for: player) : nil,
-                        onPick: {
-                            withAnimation(.easeOut(duration: 0.2)) {
-                                store.miracleOffer = nil
-                                store.pickingMiracle = player
-                                if store.isTwoPlayer { store.selectPlayer(player) }
-                            }
-                        },
-                        onLater: { withAnimation(.easeOut(duration: 0.2)) { store.miracleOffer = nil } }
+                        onPick: { withAnimation(.easeOut(duration: 0.2)) { store.miracleOffer = nil } }
                     )
                     .padding(.leading, split.map { $0.leading + $0.gap } ?? 0)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
@@ -589,16 +582,12 @@ struct CardView: View {
                 .accessibilityElement(children: .contain)
             }
 
-            if store.pickingMiracle == player || game.miraclePending {
-                MiracleBar(picking: store.pickingMiracle == player) {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                        store.pickingMiracle = store.pickingMiracle == player ? nil : player
-                    }
-                }
+            if game.miraclePending {
+                MiracleBar()
             }
 
             BingoGridView(player: player) { index in
-                if store.pickingMiracle == player {
+                if game.miraclePending {
                     store.useMiracle(on: index, player: player)
                 } else {
                     withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { zoomed = index }

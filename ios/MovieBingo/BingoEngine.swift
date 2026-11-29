@@ -159,8 +159,9 @@ struct BingoGame: Codable, Equatable, Sendable {
     /// The hidden square that unlocks this card's Christmas Miracle.
     var miracleTrigger: Int { BingoDeck.miracleTrigger(seed: seed, mode: mode) }
 
-    /// True when the hidden square is marked but the free pick hasn't been used yet.
-    var miraclePending: Bool { miracle == nil && marked[miracleTrigger] }
+    /// True when the hidden square is marked but the free pick hasn't been made yet. The player
+    /// must pick before anything else on the card. False if no open square is left to pick.
+    var miraclePending: Bool { miracle == nil && marked[miracleTrigger] && marked.contains(false) }
 
     var cells: [BingoCell] { BingoDeck.deal(seed: seed, mode: mode) }
 
@@ -181,24 +182,17 @@ struct BingoGame: Codable, Equatable, Sendable {
 
     var isBlackout: Bool { marked.allSatisfy { $0 } }
 
-    /// Marks or unmarks a square. The free square can't be changed; returns false for it.
-    /// Unmarking the hidden miracle square takes back the blue pick; unmarking the blue square
-    /// frees the miracle to be used again.
+    /// Marks or unmarks a square. The free square and the Christmas Miracle square are locked;
+    /// returns false for them.
     @discardableResult
     mutating func toggle(_ index: Int) -> Bool {
-        guard marked.indices.contains(index), index != BingoDeck.freeIndex else { return false }
+        guard marked.indices.contains(index), index != BingoDeck.freeIndex, index != miracle else { return false }
         marked[index].toggle()
-        if index == miracleTrigger && !marked[index] {
-            if let pick = miracle { marked[pick] = false }
-            miracle = nil
-        } else if index == miracle && !marked[index] {
-            miracle = nil
-        }
         return true
     }
 
-    /// Uses the Christmas Miracle to mark an open square for free. Returns false if the miracle
-    /// isn't available or the square is already marked.
+    /// Uses the Christmas Miracle to mark an open square for free. The pick is permanent.
+    /// Returns false if the miracle isn't available or the square is already marked.
     @discardableResult
     mutating func useMiracle(on index: Int) -> Bool {
         guard miraclePending, marked.indices.contains(index), !marked[index] else { return false }

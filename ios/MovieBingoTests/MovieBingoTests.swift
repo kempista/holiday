@@ -387,27 +387,28 @@ final class MiracleTests: XCTestCase {
         XCTAssertFalse(game.useMiracle(on: 24))        // only one free pick
     }
 
-    func testUnmarkingTheHiddenSquareTakesTheMiracleBack() {
+    func testThePickIsPermanent() {
         var game = BingoGame.fresh(seed: 1225, mode: .classic)
         let trigger = game.miracleTrigger
         let pick = trigger == 0 ? 1 : 0
         game.toggle(trigger)
         game.useMiracle(on: pick)
-        game.toggle(trigger)
-        XCTAssertNil(game.miracle)
-        XCTAssertFalse(game.marked[pick])
+
+        XCTAssertFalse(game.toggle(pick))          // the blue square can't be unmarked
+        XCTAssertTrue(game.marked[pick])
+
+        game.toggle(trigger)                         // unmarking the hidden square keeps the pick
+        XCTAssertEqual(game.miracle, pick)
+        XCTAssertTrue(game.marked[pick])
+        game.toggle(trigger)                         // and marking it again doesn't give another
         XCTAssertFalse(game.miraclePending)
     }
 
-    func testUnmarkingTheBlueSquareFreesTheMiracle() {
+    func testNoPickWhenEverySquareIsMarked() {
         var game = BingoGame.fresh(seed: 1225, mode: .classic)
-        let trigger = game.miracleTrigger
-        let pick = trigger == 0 ? 1 : 0
-        game.toggle(trigger)
-        game.useMiracle(on: pick)
-        game.toggle(pick)
-        XCTAssertNil(game.miracle)
-        XCTAssertTrue(game.miraclePending)
+        for i in 0..<25 where i != BingoDeck.freeIndex { game.toggle(i) }
+        XCTAssertTrue(game.isBlackout)
+        XCTAssertFalse(game.miraclePending)
     }
 
     func testBlueSquareCountsTowardBingo() {
@@ -446,15 +447,27 @@ final class MiracleStoreTests: XCTestCase {
         store.toggle(trigger)
         XCTAssertEqual(store.miracleOffer, 0)
 
-        store.miracleOffer = nil
-        store.pickingMiracle = 0
+        XCTAssertTrue(store.game.miraclePending)
         let pick = trigger == 0 ? 1 : 0
         store.useMiracle(on: pick, player: 0)
-        XCTAssertNil(store.pickingMiracle)
+        XCTAssertNil(store.miracleOffer)
         XCTAssertEqual(store.game.miracle, pick)
+        XCTAssertFalse(store.game.miraclePending)
 
         let relaunched = GameStore(defaults: defaults)
         XCTAssertEqual(relaunched.game.miracle, pick)
+    }
+
+    func testALineMadeByTheHiddenSquareIsCelebratedAfterThePick() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)                 // hidden square is 19, at the end of row 15...19
+        for i in [15, 16, 17, 18] { store.toggle(i) }
+        store.celebration = nil
+        store.toggle(19)
+        XCTAssertEqual(store.miracleOffer, 0)        // the pick comes first
+        XCTAssertNil(store.celebration)
+        store.useMiracle(on: 0, player: 0)
+        XCTAssertEqual(store.celebration?.title, "Bingo!")
     }
 
     func testNewCardClearsTheMiracle() {

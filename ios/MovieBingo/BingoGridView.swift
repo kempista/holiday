@@ -20,7 +20,7 @@ struct BingoGridView: View {
     var body: some View {
         let game = store.game(for: player)
         let winners = game.winningSquares
-        let picking = store.pickingMiracle == player
+        let picking = game.miraclePending
         let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: 5)
 
         VStack(spacing: 4) {

@@ -428,7 +428,7 @@ footer a { color: inherit; }
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
       <dd><b>Gold: a bingo.</b> Five marked in a row, a column or a diagonal. Keep going for more lines, or mark every square for a blackout.</dd>
       <dt><span class="swatch miracle" aria-hidden="true"></span></dt>
-      <dd><b>Blue: a Christmas Miracle.</b> Every card hides one miracle square. Mark it and you get to mark any one other square for free. It turns blue and counts toward a bingo.</dd>
+      <dd><b>Blue: a Christmas Miracle.</b> Every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. It turns blue, counts toward a bingo, and can't be changed.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
       <dd><b>Free square.</b> Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.</dd>
       <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
@@ -464,7 +464,6 @@ footer a { color: inherit; }
     <h2 id="toastTitle">Bingo!</h2>
     <p id="toastMsg"></p>
     <button type="button" class="btn primary" id="toastOk">Back to the movie</button>
-    <button type="button" class="btn" id="toastAlt" hidden>Later</button>
   </div>
 </div>
 
@@ -860,7 +859,7 @@ footer a { color: inherit; }
     card.dataset.player = p;
     card.setAttribute("aria-label", two() ? nameOf(p) + "'s card" : "Bingo card");
     const wins = winsOf(p), winSet = new Set(wins.flat());
-    const pl = S.players[p], picking = pickingFor === p;
+    const pl = S.players[p], picking = miraclePending(p);
     if (picking) card.classList.add("picking");
 
     if (two()) {
@@ -881,19 +880,11 @@ footer a { color: inherit; }
     letters.innerHTML = "<span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>";
     card.append(letters);
 
-    if (picking || miraclePending(p)) {
+    if (picking) {
       const bar = document.createElement("div");
       bar.className = "miraclebar";
       bar.setAttribute("role", "status");
-      const msg = document.createElement("span");
-      msg.innerHTML = picking ? "<b>Christmas Miracle!</b> Tap any open square to mark it free."
-                              : "<b>Christmas Miracle ready.</b> Mark any one square for free.";
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = picking ? "btn" : "btn blue";
-      btn.textContent = picking ? "Cancel" : "Pick a square";
-      btn.addEventListener("click", () => { pickingFor = picking ? null : p; render(); });
-      bar.append(msg, btn);
+      bar.innerHTML = "<span><b>Christmas Miracle!</b> Tap any open square to mark it free. Your pick can't be changed.</span>";
       card.append(bar);
     }
 
@@ -996,7 +987,7 @@ footer a { color: inherit; }
   // ---- Enlarged square ----
   let zoomed = null;
   function openZoom(p, i) {
-    if (pickingFor === p) { useMiracle(p, i); return; }
+    if (miraclePending(p)) { useMiracle(p, i); return; }
     const card = document.querySelector('.card[data-player="' + p + '"]');
     if (!card) return;
     const r = card.getBoundingClientRect();
@@ -1010,7 +1001,7 @@ footer a { color: inherit; }
     z.className = "zoom" + (on ? " on" : "") + (isMiracle ? " miracle" : "") + (win ? " win" : "");
     const tags = [];
     if (c.free) tags.push('<span class="tag">Free square</span>');
-    if (isMiracle) tags.push('<span class="tag status blue">Christmas Miracle</span>');
+    if (isMiracle) tags.push('<span class="tag status blue">Christmas Miracle</span><span class="tag">Can\'t be changed</span>');
     if (isTrigger) tags.push('<span class="tag">Found the hidden miracle</span>');
     if (win) tags.push('<span class="tag status gold">Part of a bingo</span>');
     else if (on && !c.free && !isMiracle) tags.push('<span class="tag status">Marked</span>');
@@ -1021,13 +1012,13 @@ footer a { color: inherit; }
     text.append(c.t);
     text.style.fontSize = Math.round(Math.min(48, Math.max(24, r.width / (c.t.length > 40 ? 12 : 10)))) + "px";
     const mark = $("zoomMark");
-    mark.hidden = !!c.free;
+    mark.hidden = !!c.free || isMiracle;
     mark.textContent = on ? "Unmark" : "Mark it";
     mark.className = on ? "btn" : "btn primary";
-    $("zoomClose").textContent = c.free ? "Close (always marked)" : "Close";
+    $("zoomClose").textContent = c.free ? "Close (always marked)" : (isMiracle ? "Close (locked in)" : "Close");
     zoomed = { p, i };
     $("zoomWrap").hidden = false;
-    (c.free ? $("zoomClose") : mark).focus({ preventScroll: true });
+    (mark.hidden ? $("zoomClose") : mark).focus({ preventScroll: true });
   }
   function closeZoom() {
     if (!zoomed) return;
@@ -1056,43 +1047,37 @@ footer a { color: inherit; }
   });
 
   // ---- Moves ----
-  let pickingFor = null;   // the player choosing their Christmas Miracle square, if any
+  // A player whose hidden square is marked but who hasn't picked yet must pick before anything else
+  // happens on their card. The pick is permanent.
   function miraclePending(p) {
     const pl = S.players[p];
-    return pl.miracle == null && pl.marked[miracleTrigger(pl.seed, S.mode)];
+    return pl.miracle == null && pl.marked[miracleTrigger(pl.seed, S.mode)] && pl.marked.some(m => !m);
   }
+  const miracleBase = {};   // bingo count just before the hidden square was marked, per player
   function toggle(p, i) {
     if (i === 12) return;
     const pl = S.players[p];
+    if (i === pl.miracle) return;   // the Christmas Miracle square is locked in
     const before = winsOf(p).length;
-    const trigger = miracleTrigger(pl.seed, S.mode);
     pl.marked[i] = !pl.marked[i];
-    let found = false;
-    if (i === trigger && pl.marked[i]) {
-      found = pl.miracle == null;
-    } else if (i === trigger) {
-      // Unmarking the hidden square takes the miracle back.
-      if (pl.miracle != null) pl.marked[pl.miracle] = false;
-      pl.miracle = null;
-      if (pickingFor === p) pickingFor = null;
-    } else if (i === pl.miracle && !pl.marked[i]) {
-      pl.miracle = null;   // the miracle is free to use again
-    }
+    const found = pl.marked[i] && miraclePending(p) && i === miracleTrigger(pl.seed, S.mode);
+    if (found) { miracleBase[p] = before; if (two() && S.active !== p) S.active = p; }
     save();
     render();
     const sq = $("sq-" + p + "-" + i);
     if (sq) sq.focus({ preventScroll: true });
     const now = winsOf(p).length;
-    if (now > before) celebrate(p, now);
-    else if (found) offerMiracle(p);
+    if (found) offerMiracle(p);
+    else if (now > before) celebrate(p, now);
   }
   function useMiracle(p, i) {
     const pl = S.players[p];
     if (i === 12 || pl.marked[i]) return;   // only open squares can be picked
-    const before = winsOf(p).length;
+    // Celebrate any line made by the hidden square or the pick itself.
+    const before = p in miracleBase ? miracleBase[p] : winsOf(p).length;
+    delete miracleBase[p];
     pl.marked[i] = true;
     pl.miracle = i;
-    pickingFor = null;
     save();
     render();
     const sq = $("sq-" + p + "-" + i);
@@ -1100,16 +1085,13 @@ footer a { color: inherit; }
     const now = winsOf(p).length;
     if (now > before) celebrate(p, now);
   }
-  let toastAction = null;
   function offerMiracle(p) {
     $("toastEyebrow").textContent = two() ? nameOf(p) : "";
     $("toastEyebrow").hidden = !two();
     $("toastTitle").textContent = "Christmas Miracle!";
-    $("toastMsg").textContent = "You found this card's hidden miracle square. Pick any one square to mark for free. It turns blue and counts toward a bingo.";
+    $("toastMsg").textContent = "You found this card's hidden miracle square. Pick any one open square to mark for free right now. It turns blue, counts toward a bingo, and can't be changed.";
     $("toastOk").textContent = "Pick a square";
     $("toastOk").className = "btn blue";
-    $("toastAlt").hidden = false;
-    toastAction = () => { pickingFor = p; render(); };
     $("overlay").hidden = false;
     $("toastOk").focus();
     burst();
@@ -1137,22 +1119,15 @@ footer a { color: inherit; }
     $("toastMsg").textContent = msg;
     $("toastOk").textContent = "Back to the movie";
     $("toastOk").className = "btn primary";
-    $("toastAlt").hidden = true;
-    toastAction = null;
     $("overlay").hidden = false;
     $("toastOk").focus();
     if (navigator.vibrate) { try { navigator.vibrate([30, 40, 60]); } catch (e) {} }
     burst();
   }
-  const closeToast = () => { $("overlay").hidden = true; toastAction = null; };
-  $("toastOk").addEventListener("click", () => { const f = toastAction; closeToast(); if (f) f(); });
-  $("toastAlt").addEventListener("click", closeToast);
+  const closeToast = () => { $("overlay").hidden = true; };
+  $("toastOk").addEventListener("click", closeToast);
   $("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeToast(); });
-  document.addEventListener("keydown", e => {
-    if (e.key !== "Escape") return;
-    if (pickingFor != null) { pickingFor = null; render(); }
-    closeZoom(); closeToast(); hideConfirm();
-  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeZoom(); closeToast(); hideConfirm(); } });
 
   // In-page confirmation for anything that clears marks.
   let pending = null;
@@ -1168,7 +1143,7 @@ footer a { color: inherit; }
   $("confirmYes").addEventListener("click", () => { const f = pending; hideConfirm(); if (f) f(); });
   $("confirmNo").addEventListener("click", hideConfirm);
 
-  function refresh() { pickingFor = null; redeal(); save(); render(); }
+  function refresh() { redeal(); save(); render(); }
 
   $("newCard").addEventListener("click", () => ask(anyMarks(),
     two() ? "Deal new cards for both players? Marks will be cleared." : "Deal a new card? Your marks will be cleared.",
