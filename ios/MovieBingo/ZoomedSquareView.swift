@@ -77,7 +77,6 @@ struct ZoomedSquareView: View {
     private var tags: some View {
         HStack(spacing: 6) {
             if cell.isRare { tag("Rare moment", symbol: "star.fill", tint: Theme.gold) }
-            if cell.isMovieNod { tag("Holiday classic", symbol: "tv", tint: Theme.pine) }
             if cell.isFree { tag("Free square", symbol: nil, tint: Theme.berry) }
             if isWinner {
                 statusTag("Part of a bingo", fill: Theme.gold, text: Theme.ink)

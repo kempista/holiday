@@ -198,7 +198,7 @@ enum Squares {
         "Picking out a tree at a tree lot"
     ]
 
-    /// Nods to famous holiday movies, shown with a small TV icon.
+    /// Nods to famous holiday movies. Plain squares, dealt with the everyday list.
     static let movieNods: [String] = [
         "Someone insists Die Hard is a Christmas movie",
         "A “Yippee-ki-yay” or other Die Hard nod",

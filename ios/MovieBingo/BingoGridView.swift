@@ -79,16 +79,8 @@ struct SquareView: View {
 
                 label
                     .padding(.horizontal, 3)
-                    .padding(.top, cell.isMovieNod || cell.isRare ? 11 : 4)
+                    .padding(.top, cell.isRare ? 11 : 4)
                     .padding(.bottom, 4)
-            }
-            .overlay(alignment: .topLeading) {
-                if cell.isMovieNod {
-                    Image(systemName: "tv")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(Theme.pine)
-                        .padding(4)
-                }
             }
             .overlay(alignment: .topTrailing) {
                 if cell.isRare {
@@ -147,7 +139,6 @@ struct SquareView: View {
     private var accessibilityText: String {
         var text = cell.isFree ? "Free square: \(cell.text)" : cell.text
         if cell.isRare { text += ", rare" }
-        if cell.isMovieNod { text += ", holiday classic" }
         if isWinner { text += ", part of a bingo" }
         return text
     }

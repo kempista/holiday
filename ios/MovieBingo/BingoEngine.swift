@@ -32,14 +32,14 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic:
             [
-                DealTier(idPrefix: "t", count: 18, cells: Squares.smallTown.map { ($0, false, false) }),
-                DealTier(idPrefix: "u", count: 6, cells: Squares.smallTownMore.map { ($0, false, false) }),
+                DealTier(idPrefix: "t", count: 18, cells: Squares.smallTown.map { ($0, false) }),
+                DealTier(idPrefix: "u", count: 6, cells: Squares.smallTownMore.map { ($0, false) }),
             ]
         case .deep:
             [
                 DealTier(idPrefix: "b", count: 12,
-                         cells: Squares.bigScreen.map { ($0, false, false) } + Squares.movieNods.map { ($0, false, true) }),
-                DealTier(idPrefix: "r", count: 12, cells: Squares.bigScreenRare.map { ($0, true, false) }),
+                         cells: Squares.bigScreen.map { ($0, false) } + Squares.movieNods.map { ($0, false) }),
+                DealTier(idPrefix: "r", count: 12, cells: Squares.bigScreenRare.map { ($0, true) }),
             ]
         }
     }
@@ -48,11 +48,11 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
     var salt: UInt32 { self == .classic ? 1 : 2 }
 }
 
-/// One group of squares a card is dealt from: (text, isRare, isMovieNod) for each.
+/// One group of squares a card is dealt from: (text, isRare) for each.
 struct DealTier: Sendable {
     let idPrefix: String
     let count: Int
-    let cells: [(String, Bool, Bool)]
+    let cells: [(String, Bool)]
 }
 
 /// One square on a card.
@@ -62,8 +62,6 @@ struct BingoCell: Equatable, Identifiable, Sendable {
     let text: String
     let isRare: Bool
     let isFree: Bool
-    /// A nod to a famous holiday movie, shown with a small TV icon.
-    var isMovieNod = false
 }
 
 /// The Mulberry32 generator, written to give exactly the same numbers as the
@@ -114,7 +112,7 @@ enum BingoDeck {
         var picked: [BingoCell] = []
         for tier in mode.tiers {
             let cells = tier.cells.enumerated().map { offset, cell in
-                BingoCell(id: "\(tier.idPrefix)\(offset)", text: cell.0, isRare: cell.1, isFree: false, isMovieNod: cell.2)
+                BingoCell(id: "\(tier.idPrefix)\(offset)", text: cell.0, isRare: cell.1, isFree: false)
             }
             picked += shuffled(cells, using: &rng).prefix(tier.count)
         }

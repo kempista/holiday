@@ -59,7 +59,7 @@ final class DeckTests: XCTestCase {
         let pool = Set(Squares.smallTown + Squares.smallTownMore + [Squares.smallTownFree])
         for seed in 1...200 {
             let cells = BingoDeck.deal(seed: seed, mode: .classic)
-            XCTAssertFalse(cells.contains { $0.isRare || $0.isMovieNod })
+            XCTAssertFalse(cells.contains(where: \.isRare))
             XCTAssertTrue(cells.allSatisfy { pool.contains($0.text) })
             XCTAssertEqual(cells.filter { Squares.smallTown.contains($0.text) }.count, 18)
         }
@@ -67,18 +67,15 @@ final class DeckTests: XCTestCase {
 
     func testBigScreenCardsAreForAnyHolidayMovie() {
         let pool = Set(Squares.bigScreen + Squares.movieNods + Squares.bigScreenRare + [Squares.bigScreenFree])
-        var sawNod = false
+        var sawClassic = false
         for seed in 1...200 {
             let cells = BingoDeck.deal(seed: seed, mode: .deep)
             XCTAssertTrue(cells.allSatisfy { pool.contains($0.text) })
             XCTAssertEqual(cells.filter(\.isRare).count, 12)
-            XCTAssertFalse(cells.contains { $0.isRare && $0.isMovieNod })
-            for cell in cells where cell.isMovieNod {
-                sawNod = true
-                XCTAssertTrue(Squares.movieNods.contains(cell.text))
-            }
+            XCTAssertFalse(cells.contains { $0.isRare && Squares.movieNods.contains($0.text) })
+            if cells.contains(where: { Squares.movieNods.contains($0.text) }) { sawClassic = true }
         }
-        XCTAssertTrue(sawNod)
+        XCTAssertTrue(sawClassic)
     }
 
     func testTwelveWinningLines() {
