@@ -12,7 +12,7 @@ final class GameStore {
     var celebration: Celebration?
 
     @ObservationIgnored private let defaults: UserDefaults
-    static let storageKey = "mistletoe-bingo-v8"
+    static let storageKey = "mistletoe-bingo-v9"
     /// Version 1.0 saved a single card under this key; it is read once and moved over.
     static let legacyStorageKey = "mistletoe-bingo-v2"
 
