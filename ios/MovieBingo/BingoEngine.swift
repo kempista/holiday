@@ -1,6 +1,7 @@
 import Foundation
 
-/// The two card styles. The raw values match the web version's mode names.
+/// The two card styles, shown as Small Town and Big Screen. The raw values ("classic", "deep")
+/// match the web version and are kept so saved games and shared links keep working.
 enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case classic
     case deep
@@ -9,21 +10,21 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .classic: "Classic"
-        case .deep: "Deep cuts"
+        case .classic: "Small Town"
+        case .deep: "Big Screen"
         }
     }
 
     /// What the style is for, shown under the style picker.
     var hint: String {
         switch self {
-        case .classic: "Classic is for a cozy made-for-TV Christmas romance."
-        case .deep: "Deep cuts is for any holiday movie, from Elf to Die Hard."
+        case .classic: "Small Town is for a cozy made-for-TV Christmas romance."
+        case .deep: "Big Screen is for any holiday movie, from Elf to Die Hard."
         }
     }
 
     /// The center square, always marked.
-    var freeText: String { self == .classic ? Squares.classicFree : Squares.deepFree }
+    var freeText: String { self == .classic ? Squares.smallTownFree : Squares.bigScreenFree }
 
     /// The groups a card is dealt from, in dealing order. Each gives `count` squares (24 in total).
     /// Must match MODES in docs/index.html exactly.
@@ -31,14 +32,14 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic:
             [
-                DealTier(idPrefix: "h", count: 18, cells: Squares.hallmark.map { ($0, false, false) }),
-                DealTier(idPrefix: "m", count: 6, cells: Squares.hallmarkMore.map { ($0, false, false) }),
+                DealTier(idPrefix: "t", count: 18, cells: Squares.smallTown.map { ($0, false, false) }),
+                DealTier(idPrefix: "u", count: 6, cells: Squares.smallTownMore.map { ($0, false, false) }),
             ]
         case .deep:
             [
-                DealTier(idPrefix: "a", count: 12,
-                         cells: Squares.holiday.map { ($0, false, false) } + Squares.movieNods.map { ($0, false, true) }),
-                DealTier(idPrefix: "s", count: 12, cells: Squares.holidayRare.map { ($0, true, false) }),
+                DealTier(idPrefix: "b", count: 12,
+                         cells: Squares.bigScreen.map { ($0, false, false) } + Squares.movieNods.map { ($0, false, true) }),
+                DealTier(idPrefix: "r", count: 12, cells: Squares.bigScreenRare.map { ($0, true, false) }),
             ]
         }
     }

@@ -3,12 +3,12 @@
 // Adding or reordering squares changes which card every number deals.
 
 enum Squares {
-    // MARK: Classic: the cozy made-for-TV Christmas romance
+    // MARK: Small Town (CardMode.classic): the cozy made-for-TV Christmas romance
 
-    static let classicFree = "Snow on the ground"
+    static let smallTownFree = "Snow on the ground"
 
     /// The formula: moments that turn up in nearly every one of these movies.
-    static let hallmark: [String] = [
+    static let smallTown: [String] = [
         "Big-city career woman goes back to her hometown",
         "Her boss calls on the big day",
         "Family business is in trouble",
@@ -92,7 +92,7 @@ enum Squares {
     ]
 
     /// Rarer moments that still only happen in these romances. Plain squares, no star.
-    static let hallmarkMore: [String] = [
+    static let smallTownMore: [String] = [
         "Someone named Holly, Noel, Nick, Carol or Joy",
         "Secret prince or royal",
         "Love rival is a lawyer",
@@ -134,12 +134,12 @@ enum Squares {
         "Mistletoe hung by a meddling relative"
     ]
 
-    // MARK: Deep cuts: any holiday movie, from Elf to Die Hard
+    // MARK: Big Screen (CardMode.deep): any holiday movie, from Elf to Die Hard
 
-    static let deepFree = "It's Christmas"
+    static let bigScreenFree = "It's Christmas"
 
     /// Everyday holiday-movie moments.
-    static let holiday: [String] = [
+    static let bigScreen: [String] = [
         "Snow falling outside a window",
         "Snowball fight",
         "Christmas lights on a house",
@@ -220,7 +220,7 @@ enum Squares {
     ]
 
     /// Rarer moments that can still happen in any holiday movie, shown with a star.
-    static let holidayRare: [String] = [
+    static let bigScreenRare: [String] = [
         "Tree tied to a car roof",
         "Wish, time loop or Christmas magic",
         "Green leaves on the trees in December",

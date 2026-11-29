@@ -331,10 +331,10 @@ footer a { color: inherit; }
   </header>
 
   <div class="seg" id="styleBar" role="group" aria-label="Card style">
-    <button type="button" data-mode="classic" aria-pressed="true">Classic</button>
-    <button type="button" data-mode="deep" aria-pressed="false">Deep cuts</button>
+    <button type="button" data-mode="classic" aria-pressed="true">Small Town</button>
+    <button type="button" data-mode="deep" aria-pressed="false">Big Screen</button>
   </div>
-  <p class="stylehint" id="styleHint">Classic is for a cozy made-for-TV Christmas romance.</p>
+  <p class="stylehint" id="styleHint">Small Town is for a cozy made-for-TV Christmas romance.</p>
 
   <div class="movie" id="moviePanel">
     <label for="movieTitle">Now watching</label>
@@ -383,21 +383,21 @@ footer a { color: inherit; }
     <h2 id="keyTitle">Key</h2>
     <dl>
       <dt><span class="swatch rare" aria-hidden="true"></span></dt>
-      <dd><b>Star: a rare moment.</b> Something that can happen in any holiday movie, but only some have it. On Deep cuts cards.</dd>
+      <dd><b>Star: a rare moment.</b> Something that can happen in any holiday movie, but only some have it. On Big Screen cards.</dd>
       <dt><span class="swatch nod" aria-hidden="true"></span></dt>
-      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Deep cuts cards.</dd>
+      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Big Screen cards.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
       <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
       <dd><b>Gold: part of a bingo.</b> Five in a row, a column or a diagonal.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
-      <dd><b>Free square.</b> The center is always marked. On Classic cards there is always snow on the ground; on Deep cuts cards, it's Christmas.</dd>
+      <dd><b>Free square.</b> The center is always marked. On Small Town cards there is always snow on the ground; on Big Screen cards, it's Christmas.</dd>
       <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
       <dd><b>Card number.</b> The same number and style deal the same card on any phone, here or in the app.</dd>
     </dl>
     <div class="styles">
-      <p><b>Classic</b> cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card.</p>
-      <p><b>Deep cuts</b> cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Deep cuts card depends on watching one particular film.</p>
+      <p><b>Small Town</b> cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card.</p>
+      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film.</p>
     </div>
   </section>
 
@@ -421,9 +421,9 @@ footer a { color: inherit; }
   // Keep these lists in the same order as ios/MovieBingo/Squares.swift: card numbers deal the
   // same card on the web and in the app only while every list matches exactly.
 
-  // ---- Classic: the cozy made-for-TV Christmas romance ----
+  // ---- Small Town (internal name "classic"): the cozy made-for-TV Christmas romance ----
   // The formula: moments that turn up in nearly every one of these movies.
-  const HALLMARK = [
+  const SMALL_TOWN = [
     "Big-city career woman goes back to her hometown",
     "Her boss calls on the big day",
     "Family business is in trouble",
@@ -506,7 +506,7 @@ footer a { color: inherit; }
     "She asks, “What are you doing here?”"
   ];
   // Rarer moments that still only happen in these romances. Plain squares, no star.
-  const HALLMARK_MORE = [
+  const SMALL_TOWN_MORE = [
     "Someone named Holly, Noel, Nick, Carol or Joy",
     "Secret prince or royal",
     "Love rival is a lawyer",
@@ -548,9 +548,9 @@ footer a { color: inherit; }
     "Mistletoe hung by a meddling relative"
   ];
 
-  // ---- Deep cuts: any holiday movie, from Elf to Die Hard ----
+  // ---- Big Screen (internal name "deep"): any holiday movie, from Elf to Die Hard ----
   // Everyday holiday-movie moments.
-  const HOLIDAY = [
+  const BIG_SCREEN = [
     "Snow falling outside a window",
     "Snowball fight",
     "Christmas lights on a house",
@@ -629,7 +629,7 @@ footer a { color: inherit; }
     "“White Christmas” plays or gets sung"
   ];
   // Rarer moments that can still happen in any holiday movie, shown with a star.
-  const HOLIDAY_RARE = [
+  const BIG_SCREEN_RARE = [
     "Tree tied to a car roof",
     "Wish, time loop or Christmas magic",
     "Green leaves on the trees in December",
@@ -687,15 +687,15 @@ footer a { color: inherit; }
     classic: {
       salt: 1, free: "Snow on the ground",
       tiers: [
-        { id: "h", count: 18, items: HALLMARK.map(plain) },
-        { id: "m", count: 6, items: HALLMARK_MORE.map(plain) },
+        { id: "t", count: 18, items: SMALL_TOWN.map(plain) },
+        { id: "u", count: 6, items: SMALL_TOWN_MORE.map(plain) },
       ],
     },
     deep: {
       salt: 2, free: "It's Christmas",
       tiers: [
-        { id: "a", count: 12, items: HOLIDAY.map(plain).concat(MOVIES.map(t => ({ t, nod: true }))) },
-        { id: "s", count: 12, items: HOLIDAY_RARE.map(t => ({ t, rare: true })) },
+        { id: "b", count: 12, items: BIG_SCREEN.map(plain).concat(MOVIES.map(t => ({ t, nod: true }))) },
+        { id: "r", count: 12, items: BIG_SCREEN_RARE.map(t => ({ t, rare: true })) },
       ],
     },
   };
@@ -890,8 +890,8 @@ footer a { color: inherit; }
     document.querySelectorAll("#styleBar button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
     if (document.activeElement !== $("movieTitle")) $("movieTitle").value = S.movie;
     $("styleHint").textContent = S.mode === "deep"
-      ? "Deep cuts is for any holiday movie, from Elf to Die Hard."
-      : "Classic is for a cozy made-for-TV Christmas romance.";
+      ? "Big Screen is for any holiday movie, from Elf to Die Hard."
+      : "Small Town is for a cozy made-for-TV Christmas romance.";
     $("tagline").textContent = two()
       ? "Two cards, one movie. Whoever spots it taps it on their own card."
       : S.mode === "deep"
@@ -1032,7 +1032,7 @@ footer a { color: inherit; }
     const cardsText = two()
       ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
       : "I'm on card " + pad(S.players[0].seed);
-    const text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + (S.mode === "deep" ? "Deep cuts" : "Classic") + ").";
+    const text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + (S.mode === "deep" ? "Big Screen" : "Small Town") + ").";
     if (navigator.share && !ARTIFACT) {
       try { await navigator.share({ title: "Mistletoe Movie Bingo", text, url: link }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }

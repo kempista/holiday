@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The key at the bottom of the screen: what the star, circles and colors mean,
-/// and what Classic and Deep cuts cards are.
+/// and what Small Town and Big Screen cards are.
 struct KeyPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -12,15 +12,15 @@ struct KeyPanel: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 KeyRow(swatch: .rare, title: "Star: a rare moment.",
-                       detail: "Something that can happen in any holiday movie, but only some have it. On Deep cuts cards.")
+                       detail: "Something that can happen in any holiday movie, but only some have it. On Big Screen cards.")
                 KeyRow(swatch: .movie, title: "TV: a holiday classic.",
-                       detail: "A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Deep cuts cards.")
+                       detail: "A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Big Screen cards.")
                 KeyRow(swatch: .marked, title: "Red circle: marked.",
                        detail: "You saw it happen. Tap again to unmark.")
                 KeyRow(swatch: .bingo, title: "Gold: part of a bingo.",
                        detail: "Five in a row, a column or a diagonal.")
                 KeyRow(swatch: .free, title: "Free square.",
-                       detail: "The center is always marked. On Classic cards there is always snow on the ground; on Deep cuts cards, it's Christmas.")
+                       detail: "The center is always marked. On Small Town cards there is always snow on the ground; on Big Screen cards, it's Christmas.")
                 KeyRow(swatch: .number, title: "Card number.",
                        detail: "The same number and style deal the same card on any phone, in the app or on the web.")
             }
@@ -28,10 +28,10 @@ struct KeyPanel: View {
             Divider().overlay(Theme.line)
 
             VStack(alignment: .leading, spacing: 8) {
-                (Text("Classic").bold().foregroundColor(Theme.ink)
+                (Text("Small Town").bold().foregroundColor(Theme.ink)
                  + Text(" cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card."))
-                (Text("Deep cuts").bold().foregroundColor(Theme.ink)
-                 + Text(" cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Deep cuts card depends on watching one particular film."))
+                (Text("Big Screen").bold().foregroundColor(Theme.ink)
+                 + Text(" cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film."))
             }
             .font(Theme.body(.subheadline))
             .foregroundStyle(Theme.muted)
