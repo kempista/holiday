@@ -16,7 +16,7 @@ struct KeyPanel: View {
                 KeyRow(swatch: .movie, title: "TV: a holiday classic.",
                        detail: "A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Big Screen cards.")
                 KeyRow(swatch: .marked, title: "Red circle: marked.",
-                       detail: "You saw it happen. Tap again to unmark.")
+                       detail: "You saw it happen. Tap any square to see it larger, then Mark it or Unmark.")
                 KeyRow(swatch: .bingo, title: "Gold: part of a bingo.",
                        detail: "Five in a row, a column or a diagonal.")
                 KeyRow(swatch: .free, title: "Free square.",

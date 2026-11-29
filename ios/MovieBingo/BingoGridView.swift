@@ -2,6 +2,8 @@ import SwiftUI
 
 struct BingoGridView: View {
     let player: Int
+    /// Called with the square's index when it is tapped. The card shows it enlarged.
+    let onSelect: (Int) -> Void
     @Environment(GameStore.self) private var store
 
     private let spacing: CGFloat = 6
@@ -39,7 +41,7 @@ struct BingoGridView: View {
                         isWinner: winners.contains(index),
                         labelSize: labelSize
                     ) {
-                        store.toggle(index, player: player)
+                        onSelect(index)
                     }
                 }
             }
@@ -100,11 +102,10 @@ struct SquareView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SquarePressStyle())
-        .disabled(cell.isFree)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isMarked)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isMarked ? .isSelected : [])
-        .accessibilityHint(cell.isFree ? "" : (isMarked ? "Double-tap to unmark" : "Double-tap when this happens"))
+        .accessibilityHint("Double-tap to open it larger")
     }
 
     @ViewBuilder

@@ -543,6 +543,9 @@ struct CardView: View {
     let onRename: (Int) -> Void
 
     @Environment(GameStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The square shown enlarged over the card, if any.
+    @State private var zoomed: Int?
 
     var body: some View {
         let game = store.game(for: player)
@@ -565,7 +568,9 @@ struct CardView: View {
                 .accessibilityElement(children: .contain)
             }
 
-            BingoGridView(player: player)
+            BingoGridView(player: player) { index in
+                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { zoomed = index }
+            }
 
             HStack(spacing: 10) {
                 Text("\(game.markedCount) of 25 · \(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
@@ -606,6 +611,27 @@ struct CardView: View {
                 .padding(.horizontal, 18)
                 .accessibilityHidden(true)
         }
+        .overlay {
+            if let index = zoomed, store.cells(for: player).indices.contains(index) {
+                ZoomedSquareView(
+                    cell: store.cells(for: player)[index],
+                    isMarked: game.marked[index],
+                    isWinner: game.winningSquares.contains(index),
+                    onToggle: {
+                        close()
+                        store.toggle(index, player: player)
+                    },
+                    onClose: close
+                )
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
+            }
+        }
+        .onChange(of: store.activePlayer) { _, _ in zoomed = nil }
+        .onChange(of: game.seed) { _, _ in zoomed = nil }
+    }
+
+    private func close() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { zoomed = nil }
     }
 }
 
