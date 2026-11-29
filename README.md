@@ -21,14 +21,14 @@ The `index.html` at the top of the repository only forwards to `docs/`, in case 
 ## How to play
 
 - Tap a square when it happens. Rows, columns and diagonals score; the center is free.
-- **Classic** cards use only the common moments. **Deep cuts** mix in rarer ones (marked ★).
+- **Small Town** cards are for a cozy made-for-TV Christmas romance. **Big Screen** cards are for any holiday movie, from Elf to Die Hard, with nods to famous films (TV icon) and rarer moments (★).
 - **Share my card** sends a link that opens straight to your card. Or type a friend's card number.
 - **Two players on this device** is optional, for when you're sharing one phone or tablet.
 - Marks, the movie title and the Light / Dark / Auto setting are saved in the browser.
 
 ## Changing the squares
 
-The square lists live in `docs/index.html` and `ios/MovieBingo/Squares.swift`. Keep them identical
+The square lists live in `docs/index.html` and `ios/MovieBingo/Squares.swift`: two for Small Town (`SMALL_TOWN`, `SMALL_TOWN_MORE`) and three for Big Screen (`BIG_SCREEN`, `MOVIES`, `BIG_SCREEN_RARE`). Keep them identical
 and in the same order, or card numbers will deal different cards on the web and in the app.
 After changing `docs/index.html` or the icons, bump `VERSION` in `docs/sw.js` so installed copies update.
 

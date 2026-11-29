@@ -145,7 +145,7 @@ struct SquareView: View {
 
     private var accessibilityText: String {
         var text = cell.isFree ? "Free square: \(cell.text)" : cell.text
-        if cell.isRare { text += ", deep cut" }
+        if cell.isRare { text += ", rare" }
         if cell.isMovieNod { text += ", holiday classic" }
         if isWinner { text += ", part of a bingo" }
         return text

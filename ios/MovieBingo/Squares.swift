@@ -1,12 +1,14 @@
-// The bingo squares. Keep these lists in the same order as docs/index.html: card numbers
-// deal the same card on the web and in the app only while all three lists match exactly.
+// The bingo squares. Keep every list in the same order as docs/index.html: card numbers deal
+// the same card on the web and in the app only while all the lists match exactly.
 // Adding or reordering squares changes which card every number deals.
 
 enum Squares {
-    static let free = "Snow on the ground"
+    // MARK: Small Town (CardMode.classic): the cozy made-for-TV Christmas romance
 
-    /// Moments that turn up in most cozy Christmas TV movies.
-    static let common: [String] = [
+    static let smallTownFree = "Snow on the ground"
+
+    /// The formula: moments that turn up in nearly every one of these movies.
+    static let smallTown: [String] = [
         "Big-city career woman goes back to her hometown",
         "Her boss calls on the big day",
         "Family business is in trouble",
@@ -89,7 +91,107 @@ enum Squares {
         "She asks, “What are you doing here?”"
     ]
 
-    /// Nods to famous holiday movies. Dealt as common squares, shown with a small TV icon.
+    /// Rarer moments that still only happen in these romances. Plain squares, no star.
+    static let smallTownMore: [String] = [
+        "Someone named Holly, Noel, Nick, Carol or Joy",
+        "Secret prince or royal",
+        "Love rival is a lawyer",
+        "Chili or pie contest",
+        "Hero is connected to the North Pole",
+        "No cell signal, and she grows to love it",
+        "Snow globe matters to the plot",
+        "90s sitcom star cameo",
+        "First kiss in the last 5 minutes",
+        "Family tradition with a name",
+        "Toy drive is short on toys",
+        "She's writing an article about the town",
+        "Old letter found in the attic",
+        "Twin or lookalike swap",
+        "Event planner hired for the festival",
+        "Christmas wedding",
+        "City ex shows up in town",
+        "Snowman-building contest",
+        "Gala with a gown reveal",
+        "“One year later” epilogue",
+        "Hero is secretly rich",
+        "Hanukkah gets one line",
+        "Character is a toy designer",
+        "Mean girl from high school is back",
+        "Bakery with a secret family recipe",
+        "Love interest's name is Chase, Jake or Ben",
+        "Horse-drawn hayride",
+        "Christmas cookie exchange",
+        "Lighthouse decorated for Christmas",
+        "Celebrity hides out in the small town",
+        "Video call with the boss mid-snowball fight",
+        "Ballroom dance lesson",
+        "Parent hid a letter or gift for years",
+        "Speed-run engagement after one week",
+        "Hero's ex is also in town",
+        "Recipe card in Grandma's handwriting",
+        "Character cries over a nutcracker",
+        "Advent calendar with clues",
+        "Mistletoe hung by a meddling relative"
+    ]
+
+    // MARK: Big Screen (CardMode.deep): any holiday movie, from Elf to Die Hard
+
+    static let bigScreenFree = "It's Christmas"
+
+    /// Everyday holiday-movie moments.
+    static let bigScreen: [String] = [
+        "Snow falling outside a window",
+        "Snowball fight",
+        "Christmas lights on a house",
+        "Presents wrapped badly",
+        "Hot cocoa or eggnog",
+        "A Christmas carol plays",
+        "Someone in a Santa hat",
+        "Kids can't sleep on Christmas Eve",
+        "Family argument at the dinner table",
+        "Decorating the tree",
+        "Opening presents in pajamas",
+        "A letter or list for Santa",
+        "“Merry Christmas” to a stranger",
+        "Shopping in a crowded store",
+        "Mistletoe",
+        "Ugly Christmas sweater",
+        "Someone who hates Christmas",
+        "A pet near the tree",
+        "Cookies left out for Santa",
+        "Someone slips on ice",
+        "Stockings by the fireplace",
+        "Holiday travel goes wrong",
+        "A snowman",
+        "Sleigh bells on the soundtrack",
+        "Someone gets a sweater as a gift",
+        "Relatives who overstay",
+        "A wreath on a door",
+        "Christmas Eve countdown",
+        "Someone in a Santa suit",
+        "A kid asks if Santa is real",
+        "Ice skating",
+        "A kiss at Christmas",
+        "Candles in the window",
+        "Someone forgets to buy a gift",
+        "A mountain of presents",
+        "Neighbors' over-the-top lights",
+        "A holiday party",
+        "Mittens, scarves and hats everywhere",
+        "A tree that's too big or too small",
+        "Big family dinner",
+        "Someone dressed as an elf",
+        "Someone gets stuck somewhere for Christmas",
+        "Singing along to the radio",
+        "A heartfelt toast",
+        "Gingerbread cookies or house",
+        "Someone learns the true meaning of Christmas",
+        "Church bells ringing",
+        "Last-minute gift shopping",
+        "Happy tears"
+    ]
+
+    /// Nods to famous holiday movies, shown with a small TV icon.
     static let movieNods: [String] = [
         "Someone insists Die Hard is a Christmas movie",
         "A “Yippee-ki-yay” or other Die Hard nod",
@@ -117,70 +219,28 @@ enum Squares {
         "“White Christmas” plays or gets sung"
     ]
 
-    /// Rarer moments, shown with a star on the card. Only on Deep cuts cards.
-    /// Every one can happen in any holiday movie, so no card depends on a particular film.
-    static let rare: [String] = [
+    /// Rarer moments that can still happen in any holiday movie, shown with a star.
+    static let bigScreenRare: [String] = [
         "Tree tied to a car roof",
-        "Someone named Holly, Noel, Nick, Carol or Joy",
-        "Secret prince or royal",
-        "Love rival is a lawyer",
-        "Chili or pie contest",
-        "Hero is connected to the North Pole",
         "Wish, time loop or Christmas magic",
-        "No cell signal, and she grows to love it",
         "Green leaves on the trees in December",
         "No visible breath in the “freezing” cold",
         "A real live reindeer",
         "Scrooge boss has a change of heart",
-        "Snow globe matters to the plot",
-        "90s sitcom star cameo",
-        "First kiss in the last 5 minutes",
-        "Family tradition with a name",
         "Slips off a ladder hanging lights",
-        "Toy drive is short on toys",
         "Grandpa tells a dad joke",
-        "She's writing an article about the town",
-        "Old letter found in the attic",
-        "Twin or lookalike swap",
         "Jukebox plays a Christmas song",
-        "Event planner hired for the festival",
         "Earmuffs worn indoors",
-        "Christmas wedding",
-        "City ex shows up in town",
-        "Snowman-building contest",
-        "Gala with a gown reveal",
         "Candy cane stirring a drink",
         "“It's a Christmas miracle!”",
-        "“One year later” epilogue",
-        "Hero is secretly rich",
         "Someone falls into a snowbank",
         "Visible palm tree",
-        "Hanukkah gets one line",
-        "Elf costume on an adult",
-        "Character is a toy designer",
-        "Mean girl from high school is back",
-        "Bakery with a secret family recipe",
-        "Love interest's name is Chase, Jake or Ben",
-        "Horse-drawn hayride",
-        "Christmas cookie exchange",
-        "Lighthouse decorated for Christmas",
-        "Celebrity hides out in the small town",
-        "Video call with the boss mid-snowball fight",
-        "Ballroom dance lesson",
-        "Parent hid a letter or gift for years",
-        "Speed-run engagement after one week",
-        "Hero's ex is also in town",
         "Christmas tree falls over",
         "Mall Santa turns out to be real",
-        "Recipe card in Grandma's handwriting",
         "Ice fishing or frozen pond scene",
         "Puppy as a Christmas gift",
-        "Character cries over a nutcracker",
         "Radio DJ dedicates a song",
-        "Advent calendar with clues",
         "Someone plays piano at a party",
-        "Ugly sweater contest",
-        "Mistletoe hung by a meddling relative",
         "Fruitcake joke",
         "Nobody wears a hat in a blizzard",
         "Ending set at the airport or bus station",

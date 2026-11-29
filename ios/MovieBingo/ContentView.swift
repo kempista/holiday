@@ -32,7 +32,7 @@ struct ContentView: View {
                 }
 
                 if let split {
-                    splitLayout(split, height: proxy.size.height)
+                    splitLayout(split)
                 } else {
                     singleColumn
                 }
@@ -113,6 +113,7 @@ struct ContentView: View {
             VStack(spacing: 18) {
                 header
                 stylePicker
+                styleHint
                 moviePanel
                 if store.isTwoPlayer {
                     VStack(spacing: 12) {
@@ -141,54 +142,59 @@ struct ContentView: View {
     /// Unfolded iPhone Duo, iPad and other wide screens: two panes, one on each side of the fold.
     /// One player: controls on the leading half, the card on the trailing half.
     /// Two players: one card on each half.
-    private func splitLayout(_ split: SplitColumns, height: CGFloat) -> some View {
-        HStack(spacing: 0) {
-            pane(height: height, centered: false) {
-                header
-                stylePicker
-                moviePanel
-                if store.isTwoPlayer {
-                    CardView(player: 0, onRename: startRename)
-                }
-                actions
-                if !store.isTwoPlayer {
-                    friendsPanel
-                    KeyPanel()
-                    footer
-                }
-            }
-            .frame(width: split.leading)
-
-            Color.clear
-                .frame(width: split.gap)
-                .accessibilityHidden(true)
-
-            pane(height: height, centered: !store.isTwoPlayer) {
-                if store.isTwoPlayer {
-                    twoPlayerBar
-                    CardView(player: 1, onRename: startRename)
-                    friendsPanel
-                    KeyPanel()
-                    footer
-                } else {
-                    CardView(player: 0, onRename: startRename)
-                }
-            }
-            .frame(width: split.trailing)
-        }
-    }
-
-    private func pane<Content: View>(height: CGFloat, centered: Bool, @ViewBuilder content: () -> Content) -> some View {
+    private func splitLayout(_ split: SplitColumns) -> some View {
         ScrollView {
             VStack(spacing: 18) {
-                content()
+                // Two panes, one on each side of the fold, both aligned to the top.
+                HStack(alignment: .top, spacing: 0) {
+                    pane {
+                        header
+                        stylePicker
+                        styleHint
+                        moviePanel
+                        if store.isTwoPlayer {
+                            CardView(player: 0, onRename: startRename)
+                        }
+                        actions
+                    }
+                    .frame(width: split.leading)
+
+                    Color.clear
+                        .frame(width: split.gap, height: 1)
+                        .accessibilityHidden(true)
+
+                    pane {
+                        if store.isTwoPlayer {
+                            twoPlayerBar
+                            CardView(player: 1, onRename: startRename)
+                        } else {
+                            CardView(player: 0, onRename: startRename)
+                        }
+                    }
+                    .frame(width: split.trailing)
+                }
+
+                // Below the card(s): friends, key and footer across the full width.
+                VStack(spacing: 18) {
+                    friendsPanel
+                    KeyPanel()
+                    footer
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
             }
-            .frame(maxWidth: 560)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: centered ? max(height - 32, 0) : nil, alignment: centered ? .center : .top)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func pane<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 18) {
+            content()
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     // MARK: Sections
@@ -207,6 +213,8 @@ struct ContentView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(store.isTwoPlayer
                  ? "Two cards, one movie. Whoever spots it taps it on their own card."
+                 : store.mode == .deep
+                 ? "Elves, burglars, ghosts and one very long night at Nakatomi Plaza. Tap a square when it happens on screen."
                  : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.")
                 .font(Theme.body(.subheadline))
                 .foregroundStyle(Theme.muted)
@@ -243,6 +251,14 @@ struct ContentView: View {
         }
         .pickerStyle(.segmented)
         .frame(maxWidth: 320)
+    }
+
+    private var styleHint: some View {
+        Text(store.mode.hint)
+            .font(Theme.body(.footnote))
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .padding(.top, -10)
     }
 
     private var moviePanel: some View {
@@ -558,10 +574,10 @@ struct CardView: View {
                 if game.mode == .deep {
                     HStack(spacing: 3) {
                         Image(systemName: "star.fill").foregroundStyle(Theme.gold)
-                        Text("deep cut")
+                        Text("rare")
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Star means deep cut")
+                    .accessibilityLabel("Star means a rare moment")
                 }
                 Text("CARD \(game.cardNumberText)")
                     .font(.system(.footnote, design: .monospaced, weight: .medium))

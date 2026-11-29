@@ -1,6 +1,7 @@
 import Foundation
 
-/// The two card styles. The raw values match the web version's mode names.
+/// The two card styles, shown as Small Town and Big Screen. The raw values ("classic", "deep")
+/// match the web version and are kept so saved games and shared links keep working.
 enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case classic
     case deep
@@ -9,24 +10,54 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .classic: "Classic"
-        case .deep: "Deep cuts"
+        case .classic: "Small Town"
+        case .deep: "Big Screen"
         }
     }
 
-    /// How many common and rare squares a card of this style gets (24 in total).
-    /// Classic uses only common moments; the rare ones appear only in Deep cuts.
-    var commonCount: Int { self == .classic ? 24 : 10 }
-    var rareCount: Int { self == .classic ? 0 : 14 }
+    /// What the style is for, shown under the style picker.
+    var hint: String {
+        switch self {
+        case .classic: "Small Town is for a cozy made-for-TV Christmas romance."
+        case .deep: "Big Screen is for any holiday movie, from Elf to Die Hard."
+        }
+    }
+
+    /// The center square, always marked.
+    var freeText: String { self == .classic ? Squares.smallTownFree : Squares.bigScreenFree }
+
+    /// The groups a card is dealt from, in dealing order. Each gives `count` squares (24 in total).
+    /// Must match MODES in docs/index.html exactly.
+    var tiers: [DealTier] {
+        switch self {
+        case .classic:
+            [
+                DealTier(idPrefix: "t", count: 18, cells: Squares.smallTown.map { ($0, false, false) }),
+                DealTier(idPrefix: "u", count: 6, cells: Squares.smallTownMore.map { ($0, false, false) }),
+            ]
+        case .deep:
+            [
+                DealTier(idPrefix: "b", count: 12,
+                         cells: Squares.bigScreen.map { ($0, false, false) } + Squares.movieNods.map { ($0, false, true) }),
+                DealTier(idPrefix: "r", count: 12, cells: Squares.bigScreenRare.map { ($0, true, false) }),
+            ]
+        }
+    }
 
     /// Mixed into the seed so the same card number gives a different card in each style.
     var salt: UInt32 { self == .classic ? 1 : 2 }
 }
 
+/// One group of squares a card is dealt from: (text, isRare, isMovieNod) for each.
+struct DealTier: Sendable {
+    let idPrefix: String
+    let count: Int
+    let cells: [(String, Bool, Bool)]
+}
+
 /// One square on a card.
 struct BingoCell: Equatable, Identifiable, Sendable {
-    /// "c12" for common square 12, "r3" for rare square 3, "free" for the center.
-    /// Common numbering runs through `Squares.common` and then `Squares.movieNods`.
+    /// The tier's prefix and position, such as "h12" or "s3", or "free" for the center.
     let id: String
     let text: String
     let isRare: Bool
@@ -80,19 +111,15 @@ enum BingoDeck {
     /// Deals the 25 squares for a card number and style. The free square is always in the center.
     static func deal(seed: Int, mode: CardMode) -> [BingoCell] {
         var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt)
-        let commons = shuffled(
-            (Squares.common + Squares.movieNods).enumerated().map {
-                BingoCell(id: "c\($0.offset)", text: $0.element, isRare: false, isFree: false,
-                          isMovieNod: $0.offset >= Squares.common.count)
-            },
-            using: &rng
-        ).prefix(mode.commonCount)
-        let rares = shuffled(
-            Squares.rare.enumerated().map { BingoCell(id: "r\($0.offset)", text: $0.element, isRare: true, isFree: false) },
-            using: &rng
-        ).prefix(mode.rareCount)
-        var cells = shuffled(Array(commons) + Array(rares), using: &rng)
-        cells.insert(BingoCell(id: "free", text: Squares.free, isRare: false, isFree: true), at: freeIndex)
+        var picked: [BingoCell] = []
+        for tier in mode.tiers {
+            let cells = tier.cells.enumerated().map { offset, cell in
+                BingoCell(id: "\(tier.idPrefix)\(offset)", text: cell.0, isRare: cell.1, isFree: false, isMovieNod: cell.2)
+            }
+            picked += shuffled(cells, using: &rng).prefix(tier.count)
+        }
+        var cells = shuffled(picked, using: &rng)
+        cells.insert(BingoCell(id: "free", text: mode.freeText, isRare: false, isFree: true), at: freeIndex)
         return cells
     }
 }
