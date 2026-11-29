@@ -14,7 +14,8 @@
 <meta property="og:title" content="Mistletoe Movie Bingo">
 <meta property="og:description" content="Bingo for cozy Christmas TV movies. Share your card number and play along with friends.">
 <meta property="og:image" content="icons/icon-512.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" media="(prefers-color-scheme: light)" id="iconLight">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-dark.png" media="(prefers-color-scheme: dark)" id="iconDark">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1068,12 +1069,29 @@ footer a { color: inherit; }
   // "Auto" hands control back to whoever set the theme before this page did (the system,
   // or the app embedding the page).
   const hostTheme = document.documentElement.getAttribute("data-theme");
+  // Browser-tab icon: the dark version (grey screen) when the page is dark. Without script the
+  // two <link> tags pick by system setting; this also follows the page's own Light / Dark choice.
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  function applyIcon() {
+    const light = $("iconLight"), dark = $("iconDark");
+    if (!light || !dark) return;
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (!attr) {
+      light.href = "icons/favicon-32.png"; light.media = "(prefers-color-scheme: light)";
+      dark.href = "icons/favicon-32-dark.png"; dark.media = "(prefers-color-scheme: dark)";
+      return;
+    }
+    const href = attr === "dark" ? "icons/favicon-32-dark.png" : "icons/favicon-32.png";
+    for (const link of [light, dark]) { link.media = "all"; link.href = href; }
+  }
+  darkQuery.addEventListener("change", applyIcon);
   function applyTheme() {
     if (theme === "auto") {
       if (hostTheme) document.documentElement.setAttribute("data-theme", hostTheme);
       else document.documentElement.removeAttribute("data-theme");
     }
     else document.documentElement.setAttribute("data-theme", theme);
+    applyIcon();
     $("themeLabel").textContent = THEME_LABEL[theme];
     $("themeBtn").setAttribute("aria-label", "Appearance: " + THEME_LABEL[theme] + ". Tap to change.");
     sizeSnow();
