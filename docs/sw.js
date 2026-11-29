@@ -1,6 +1,6 @@
 // Offline support: the page and its icons are cached on first visit.
 // Bump VERSION whenever index.html or the icons change so phones pick up the update.
-const VERSION = "bingo-v23";
+const VERSION = "bingo-v25";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon-32-dark.png"];
 
 self.addEventListener("install", e => {

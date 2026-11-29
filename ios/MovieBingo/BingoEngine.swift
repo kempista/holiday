@@ -251,6 +251,8 @@ struct Celebration: Equatable, Identifiable, Sendable {
     let eyebrow: String?
     let title: String
     let message: String
+    /// The Christmas cookie reward line shown under the message.
+    var prize: String = ""
 
     private static let lineMessages = [
         "That's a line. Somewhere a small-town mayor is beaming.",
@@ -278,10 +280,12 @@ struct Celebration: Equatable, Identifiable, Sendable {
         let movie = game.movie.trimmingCharacters(in: .whitespacesAndNewlines)
         let suffix = movie.isEmpty ? "" : " (\(movie))"
         if game.isBlackout {
-            return Celebration(eyebrow: eyebrow, title: "Blackout!", message: "Every single square. Go ahead and propose by the gazebo." + suffix)
+            return Celebration(eyebrow: eyebrow, title: "Blackout!", message: "Every single square. Go ahead and propose by the gazebo." + suffix,
+                               prize: "You've earned the whole plate of Christmas cookies!")
         }
         let title = lines <= 1 ? "Bingo!" : "Bingo ×\(lines)"
         let message = lineMessages[min(max(lines, 1), lineMessages.count) - 1]
-        return Celebration(eyebrow: eyebrow, title: title, message: message + suffix)
+        let prize = lines <= 1 ? "You've earned a Christmas cookie!" : "That's \(lines) Christmas cookies earned!"
+        return Celebration(eyebrow: eyebrow, title: title, message: message + suffix, prize: prize)
     }
 }
