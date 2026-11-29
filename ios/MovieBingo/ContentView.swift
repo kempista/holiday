@@ -16,6 +16,8 @@ struct ContentView: View {
     @State private var keepScreenOn = false
     @State private var movieTitle = ""
     @State private var burstDate: Date?
+    /// When the last bingo started its candy cane and cookie shower, while it is still falling.
+    @State private var treatsDate: Date?
     @FocusState private var movieFieldFocused: Bool
 
     var body: some View {
@@ -47,6 +49,12 @@ struct ContentView: View {
                     .zIndex(2)
                 }
 
+                if let treatsDate, !reduceMotion {
+                    TreatsFallView(start: treatsDate)
+                        .ignoresSafeArea()
+                        .zIndex(5)
+                }
+
                 if let player = store.miracleOffer, store.celebration == nil {
                     MiracleOfferView(
                         playerName: store.isTwoPlayer ? store.name(for: player) : nil,
@@ -68,7 +76,14 @@ struct ContentView: View {
         }
         .onChange(of: appearance) { _, value in value.apply() }
         .onChange(of: store.celebration) { _, newValue in
-            if newValue != nil { burstDate = .now }
+            guard newValue != nil else { return }
+            let now = Date.now
+            burstDate = now
+            treatsDate = now
+            Task {
+                try? await Task.sleep(for: .seconds(5))
+                if treatsDate == now { treatsDate = nil }
+            }
         }
         .onChange(of: store.miracleOffer) { _, newValue in
             if newValue != nil { burstDate = .now }

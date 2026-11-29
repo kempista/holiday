@@ -62,6 +62,8 @@ struct CelebrationView: View {
     let dismiss: () -> Void
 
     @AccessibilityFocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var wobble = false
 
     var body: some View {
         ZStack {
@@ -79,6 +81,11 @@ struct CelebrationView: View {
                         .foregroundStyle(Theme.pine)
                         .multilineTextAlignment(.center)
                 }
+                ChristmasCookie()
+                    .frame(width: 64, height: 64)
+                    .rotationEffect(.degrees(wobble ? 8 : -8))
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: wobble)
+                    .accessibilityHidden(true)
                 Text(celebration.title)
                     .font(Theme.display(60))
                     .foregroundStyle(Theme.berry)
@@ -89,6 +96,13 @@ struct CelebrationView: View {
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                if !celebration.prize.isEmpty {
+                    Text(celebration.prize)
+                        .font(Theme.body(.body, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button(action: dismiss) {
                     Text("Back to the movie")
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -105,6 +119,96 @@ struct CelebrationView: View {
             .padding(24)
         }
         .accessibilityAddTraits(.isModal)
-        .onAppear { focused = true }
+        .onAppear { focused = true; wobble = true }
+    }
+}
+
+
+/// A chocolate chip Christmas cookie, drawn so the app needs no image files.
+struct ChristmasCookie: View {
+    var body: some View {
+        Canvas { context, size in
+            let r = min(size.width, size.height) / 2
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            func circle(_ dx: CGFloat, _ dy: CGFloat, _ cr: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: center.x + dx * r - cr * r, y: center.y + dy * r - cr * r, width: cr * r * 2, height: cr * r * 2))
+            }
+            context.fill(circle(0, 0, 0.92), with: .color(Color(light: 0xD9A25E, dark: 0xD9A25E)))
+            context.stroke(circle(0, 0, 0.92), with: .color(Color(light: 0xB9813F, dark: 0xB9813F)), lineWidth: r * 0.1)
+            for (dx, dy, cr) in [(-0.35, -0.3, 0.15), (0.3, -0.38, 0.12), (0.38, 0.25, 0.16), (-0.2, 0.4, 0.13), (0.02, 0.0, 0.09)] as [(CGFloat, CGFloat, CGFloat)] {
+                context.fill(circle(dx, dy, cr), with: .color(Color(light: 0x5B3A1E, dark: 0x5B3A1E)))
+            }
+        }
+    }
+}
+
+/// Candy canes and Christmas cookies tumbling down the screen for a few seconds after a bingo.
+/// Drawn above everything and ignores touches. Left out when Reduce Motion is on.
+struct TreatsFallView: View {
+    let start: Date
+
+    private static let duration: TimeInterval = 4.5
+    private static let treats = Treat.make(count: 36, seed: 23)
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let elapsed = timeline.date.timeIntervalSince(start)
+                guard elapsed >= 0 && elapsed < Self.duration else { return }
+                for treat in Self.treats {
+                    let y = -40 - treat.startY * size.height * 0.8 + elapsed * (110 + treat.speed * 140)
+                    guard y > -50 && y < size.height + 50 else { continue }
+                    let x = treat.x * size.width + sin(elapsed * 1.5 + treat.phase) * 14
+                    let angle = Angle.radians(treat.phase + elapsed * treat.spin)
+                    var c = context
+                    c.translateBy(x: x, y: y)
+                    c.rotate(by: angle)
+                    if treat.isCane { Self.drawCane(in: &c, size: treat.size) } else { Self.drawCookie(in: &c, size: treat.size) }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private static func drawCane(in c: inout GraphicsContext, size s: CGFloat) {
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: s * 0.7))
+        path.addLine(to: CGPoint(x: 0, y: -s * 0.2))
+        path.addArc(center: CGPoint(x: -s * 0.28, y: -s * 0.2), radius: s * 0.28, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: true)
+        let w = s * 0.26
+        c.stroke(path, with: .color(Color(red: 0.47, green: 0.12, blue: 0.18).opacity(0.35)), style: StrokeStyle(lineWidth: w + 3, lineCap: .round))
+        c.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: w, lineCap: .round))
+        c.stroke(path, with: .color(Color(red: 0.84, green: 0.15, blue: 0.24)), style: StrokeStyle(lineWidth: w, lineCap: .butt, dash: [s * 0.14, s * 0.14]))
+    }
+
+    private static func drawCookie(in c: inout GraphicsContext, size s: CGFloat) {
+        let r = s / 2
+        func circle(_ dx: CGFloat, _ dy: CGFloat, _ cr: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: dx * r - cr * r, y: dy * r - cr * r, width: cr * r * 2, height: cr * r * 2))
+        }
+        c.fill(circle(0, 0, 1), with: .color(Color(red: 0.85, green: 0.64, blue: 0.37)))
+        c.stroke(circle(0, 0, 1), with: .color(Color(red: 0.73, green: 0.51, blue: 0.25)), lineWidth: r * 0.12)
+        for (dx, dy, cr) in [(-0.35, -0.3, 0.16), (0.3, -0.38, 0.13), (0.38, 0.25, 0.17), (-0.2, 0.4, 0.14), (0.02, 0.0, 0.1)] as [(CGFloat, CGFloat, CGFloat)] {
+            c.fill(circle(dx, dy, cr), with: .color(Color(red: 0.36, green: 0.23, blue: 0.12)))
+        }
+    }
+}
+
+private struct Treat {
+    let isCane: Bool
+    let x: Double
+    let startY: Double
+    let size: CGFloat
+    let speed: Double
+    let spin: Double
+    let phase: Double
+
+    static func make(count: Int, seed: UInt32) -> [Treat] {
+        var rng = Mulberry32(seed: seed)
+        return (0..<count).map { i in
+            Treat(isCane: i % 2 == 1, x: rng.next(), startY: rng.next(), size: 18 + CGFloat(rng.next()) * 14,
+                  speed: rng.next(), spin: (rng.next() - 0.5) * 4, phase: rng.next() * 6.28)
+        }
     }
 }
