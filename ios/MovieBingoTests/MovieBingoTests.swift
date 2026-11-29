@@ -15,17 +15,17 @@ final class DeckTests: XCTestCase {
 
     func testSmallTownCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 1225, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["u38","t36","u14","t39","u0","t70","t49","u30","t69","u17","t71","u23","free","t55","t35","t33","t19","t74","t50","t77","t10","t61","t60","t59","t64"])
+        XCTAssertEqual(ids, ["t55","u4","t9","t62","t34","u0","t73","t59","t40","t80","t56","t77","free","u24","u14","t25","u18","t70","u3","t65","t51","t64","t58","t42","t72"])
     }
 
     func testBigScreenCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 42, mode: .deep).map(\.id)
-        XCTAssertEqual(ids, ["b24","r0","b39","r32","r31","r30","b4","r35","b44","b51","r16","r10","free","b5","b72","b17","r5","r11","r41","r33","b21","b35","b32","b6","r37"])
+        XCTAssertEqual(ids, ["r0","b62","b6","r5","r47","b73","b5","r31","r39","r45","b32","b68","free","r34","b50","b35","b2","r11","r28","r38","r14","r32","b30","b33","b7"])
     }
 
     func testHighestCardNumberMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 9999, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["u28","t19","t73","t52","u18","t9","u24","t31","t24","t57","t58","t68","free","t3","u20","t77","t47","t67","t8","u30","t20","t15","t60","u31","t61"])
+        XCTAssertEqual(ids, ["t3","t71","u18","t20","u21","t48","t78","t16","t62","t41","t68","t59","free","t67","u25","u14","t23","t32","t18","t72","u31","t64","t9","u29","t29"])
     }
 
     func testEveryCardHas24UniqueSquaresAndFreeCenter() {
@@ -48,9 +48,9 @@ final class DeckTests: XCTestCase {
         let deep = Squares.bigScreen + Squares.movieNods + Squares.bigScreenRare
         XCTAssertEqual(Set(classic).count, classic.count)
         XCTAssertEqual(Set(deep).count, deep.count)
-        XCTAssertEqual(Squares.smallTown.count, 82)
+        XCTAssertEqual(Squares.smallTown.count, 83)
         XCTAssertEqual(Squares.smallTownMore.count, 39)
-        XCTAssertEqual(Squares.bigScreen.count, 49)
+        XCTAssertEqual(Squares.bigScreen.count, 50)
         XCTAssertEqual(Squares.movieNods.count, 24)
         XCTAssertEqual(Squares.bigScreenRare.count, 49)
     }

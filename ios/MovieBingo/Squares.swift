@@ -90,7 +90,8 @@ enum Squares {
         "He has a beard and a golden retriever",
         "She asks, “What are you doing here?”",
         "She inherits an inn, bakery or tree farm",
-        "He drives a red pickup truck"
+        "He drives a red pickup truck",
+        "Picking out a tree at a tree lot"
     ]
 
     /// Rarer moments that still only happen in these romances. Plain squares, no star.
@@ -190,7 +191,8 @@ enum Squares {
         "Someone learns the true meaning of Christmas",
         "Church bells ringing",
         "Last-minute gift shopping",
-        "Happy tears"
+        "Happy tears",
+        "Picking out a tree at a tree lot"
     ]
 
     /// Nods to famous holiday movies, shown with a small TV icon.
