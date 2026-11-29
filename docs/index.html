@@ -197,7 +197,7 @@ h1 {
 }
 .sq.win { background: var(--gold-soft); border-color: var(--gold); }
 .sq.win::after { border-color: var(--gold); opacity: .9; }
-.sq.free { font-weight: 700; cursor: default; }
+.sq.free { font-weight: 700; }
 .sq.free .txt small { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.6em; color: var(--berry); line-height: 1; }
 @keyframes stamp { from { transform: scale(1.4) rotate(-30deg); opacity: 0; } to { transform: scale(1) rotate(-12deg); opacity: .55; } }
 
@@ -299,8 +299,37 @@ h1 {
 footer { text-align: center; color: var(--muted); font-size: .8rem; }
 footer a { color: inherit; }
 
+/* Tapping a square opens it enlarged over the card, to read it and mark it. */
+.zoomwrap { position: fixed; inset: 0; z-index: 15; }
+.zoomshade { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.zoom {
+  position: fixed; display: grid; grid-template-rows: auto 1fr auto; gap: 14px;
+  background: var(--paper); border: 2px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+  padding: 18px 18px 16px; overflow: hidden; animation: zoomin .2s ease-out;
+}
+.zoom.on { background: var(--berry-soft); border-color: var(--berry); }
+.zoom.win { background: var(--gold-soft); border-color: var(--gold); }
+.zoom::before {
+  content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 5px; border-radius: 0 0 4px 4px;
+  background: repeating-linear-gradient(-45deg, var(--berry) 0 8px, var(--paper) 8px 16px);
+}
+.zoomtags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.tag { display: inline-flex; align-items: center; gap: 5px; font: 700 .78rem var(--f-body); letter-spacing: .02em; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.tag .star { color: var(--gold); }
+.tag.status { background: var(--berry); color: #fff; border-color: var(--berry); }
+.tag.status.gold { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.zoomtext {
+  margin: 0; display: grid; place-items: center; text-align: center; min-height: 0;
+  font-family: var(--f-body); font-weight: 700; line-height: 1.2; color: var(--ink); text-wrap: balance;
+  overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto;
+}
+.zoomtext small { display: block; font-family: var(--f-display); font-weight: 400; color: var(--berry); font-size: 1.5em; line-height: 1; }
+.zoombtns { display: flex; gap: 8px; }
+.zoombtns .btn { flex: 1; min-height: 52px; font-size: 1rem; }
+@keyframes zoomin { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .sq.on::after, .toast { animation: none; }
+  .sq.on::after, .toast, .zoom { animation: none; }
   .sq, .switch input, .switch input::after { transition: none; }
 }
 </style>
@@ -388,7 +417,7 @@ footer a { color: inherit; }
       <dt><span class="swatch nod" aria-hidden="true"></span></dt>
       <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Big Screen cards.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
-      <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
+      <dd><b>Red circle: marked.</b> You saw it happen. Tap any square to see it larger, then Mark it or Unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
       <dd><b>Gold: part of a bingo.</b> Five in a row, a column or a diagonal.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
@@ -406,6 +435,18 @@ footer a { color: inherit; }
     Marks are saved on this device, so you can close the page during the commercials.<br>
     <span id="installTip">Add it to your home screen to play offline.</span>
   </footer>
+</div>
+
+<div class="zoomwrap" id="zoomWrap" hidden>
+  <div class="zoomshade" id="zoomShade"></div>
+  <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoomText">
+    <div class="zoomtags" id="zoomTags"></div>
+    <p class="zoomtext" id="zoomText"></p>
+    <div class="zoombtns">
+      <button type="button" class="btn primary" id="zoomMark">Mark it</button>
+      <button type="button" class="btn" id="zoomClose">Close</button>
+    </div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -820,13 +861,12 @@ footer a { color: inherit; }
       b.className = "sq" + (c.rare ? " rare" : "") + (c.nod ? " nod" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
       b.setAttribute("aria-pressed", String(on));
       b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (rare)" : "") + (c.nod ? " (holiday classic)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
-      if (c.free) b.setAttribute("aria-disabled", "true");
       const span = document.createElement("span");
       span.className = "txt";
       if (c.free) { span.innerHTML = "<small>Free</small>"; span.append(c.t); } else span.textContent = c.t;
       b.append(span);
       if (c.nod) { const icon = document.createElement("span"); icon.className = "nodicon"; icon.setAttribute("aria-hidden", "true"); b.append(icon); }
-      b.addEventListener("click", () => toggle(p, i));
+      b.addEventListener("click", () => openZoom(p, i));
       grid.append(b);
     });
     card.append(grid);
@@ -906,6 +946,66 @@ footer a { color: inherit; }
     layout();
   }
 
+  // ---- Enlarged square ----
+  let zoomed = null;
+  function openZoom(p, i) {
+    const card = document.querySelector('.card[data-player="' + p + '"]');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    // Cover the card, but stay on screen if the card is partly scrolled away.
+    const top = Math.max(r.top, 8), bottom = Math.min(r.bottom, innerHeight - 8);
+    const height = Math.max(bottom - top, Math.min(r.height, innerHeight - 16, 420));
+    const z = $("zoom");
+    Object.assign(z.style, { left: r.left + "px", width: r.width + "px", top: Math.min(top, innerHeight - 8 - height) + "px", height: height + "px" });
+    const c = cells[p][i], on = S.players[p].marked[i], win = new Set(winsOf(p).flat()).has(i);
+    z.className = "zoom" + (on ? " on" : "") + (win ? " win" : "");
+    const tags = [];
+    if (c.rare) tags.push('<span class="tag"><span class="star">★</span> Rare moment</span>');
+    if (c.nod) tags.push('<span class="tag">TV · Holiday classic</span>');
+    if (c.free) tags.push('<span class="tag">Free square</span>');
+    if (win) tags.push('<span class="tag status gold">Part of a bingo</span>');
+    else if (on && !c.free) tags.push('<span class="tag status">Marked</span>');
+    $("zoomTags").innerHTML = tags.join("");
+    const text = $("zoomText");
+    text.textContent = "";
+    if (c.free) { const sm = document.createElement("small"); sm.textContent = "Free"; text.append(sm); }
+    text.append(c.t);
+    text.style.fontSize = Math.round(Math.min(48, Math.max(24, r.width / (c.t.length > 40 ? 12 : 10)))) + "px";
+    const mark = $("zoomMark");
+    mark.hidden = !!c.free;
+    mark.textContent = on ? "Unmark" : "Mark it";
+    mark.className = on ? "btn" : "btn primary";
+    $("zoomClose").textContent = c.free ? "Close (always marked)" : "Close";
+    zoomed = { p, i };
+    $("zoomWrap").hidden = false;
+    (c.free ? $("zoomClose") : mark).focus({ preventScroll: true });
+  }
+  function closeZoom() {
+    if (!zoomed) return;
+    const { p, i } = zoomed;
+    zoomed = null;
+    $("zoomWrap").hidden = true;
+    const sq = $("sq-" + p + "-" + i);
+    if (sq) sq.focus({ preventScroll: true });
+  }
+  $("zoomMark").addEventListener("click", () => {
+    if (!zoomed) return;
+    const { p, i } = zoomed;
+    closeZoom();
+    toggle(p, i);
+  });
+  $("zoomClose").addEventListener("click", closeZoom);
+  $("zoomShade").addEventListener("click", closeZoom);
+  addEventListener("resize", closeZoom);
+  // Keep keyboard focus inside the enlarged square while it is open.
+  $("zoom").addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;
+    const f = [$("zoomMark"), $("zoomClose")].filter(x => !x.hidden);
+    const at = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(at + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+  });
+
   // ---- Moves ----
   function toggle(p, i) {
     if (i === 12) return;
@@ -947,7 +1047,7 @@ footer a { color: inherit; }
   const closeToast = () => { $("overlay").hidden = true; };
   $("toastOk").addEventListener("click", closeToast);
   $("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeToast(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeToast(); hideConfirm(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeZoom(); closeToast(); hideConfirm(); } });
 
   // In-page confirmation for anything that clears marks.
   let pending = null;
