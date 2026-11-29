@@ -13,6 +13,9 @@ enum Theme {
     static let berrySoft = Color(light: 0xF6DCE1, dark: 0x43202B)
     static let gold = Color(light: 0xD9A532, dark: 0xF0C766)
     static let goldSoft = Color(light: 0xFBEFCF, dark: 0x3D3320)
+    /// Christmas Miracle blue, for the free square picked with the card's miracle.
+    static let miracle = Color(light: 0x2C6BD1, dark: 0x6EA8FF)
+    static let miracleSoft = Color(light: 0xDCE8FB, dark: 0x1C2D4B)
     static let snow = Color(light: 0xFFFFFF, dark: 0xE6F0FA)
 
     /// Two-player colors. Both keep white text readable in light and dark.

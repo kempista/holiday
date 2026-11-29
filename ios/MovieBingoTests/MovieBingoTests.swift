@@ -350,3 +350,119 @@ final class SplitLayoutTests: XCTestCase {
         XCTAssertEqual(split, SplitColumns(leading: 512, gap: 0, trailing: 512))
     }
 }
+
+
+final class MiracleTests: XCTestCase {
+    // Expected positions come from miracleTrigger in docs/index.html.
+    func testHiddenSquareMatchesWebVersion() {
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 1225, mode: .classic), 19)
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 42, mode: .deep), 10)
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 9999, mode: .classic), 7)
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 1, mode: .deep), 14)
+    }
+
+    func testHiddenSquareIsNeverTheFreeSquare() {
+        for mode in CardMode.allCases {
+            for seed in 1...2000 {
+                let t = BingoDeck.miracleTrigger(seed: seed, mode: mode)
+                XCTAssertTrue((0..<25).contains(t))
+                XCTAssertNotEqual(t, BingoDeck.freeIndex)
+            }
+        }
+    }
+
+    func testMarkingTheHiddenSquareUnlocksOneFreePick() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        let trigger = game.miracleTrigger
+        XCTAssertFalse(game.miraclePending)
+        game.toggle(trigger)
+        XCTAssertTrue(game.miraclePending)
+
+        let pick = trigger == 0 ? 1 : 0
+        XCTAssertFalse(game.useMiracle(on: trigger))   // already marked
+        XCTAssertTrue(game.useMiracle(on: pick))
+        XCTAssertEqual(game.miracle, pick)
+        XCTAssertTrue(game.marked[pick])
+        XCTAssertFalse(game.miraclePending)
+        XCTAssertFalse(game.useMiracle(on: 24))        // only one free pick
+    }
+
+    func testUnmarkingTheHiddenSquareTakesTheMiracleBack() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        let trigger = game.miracleTrigger
+        let pick = trigger == 0 ? 1 : 0
+        game.toggle(trigger)
+        game.useMiracle(on: pick)
+        game.toggle(trigger)
+        XCTAssertNil(game.miracle)
+        XCTAssertFalse(game.marked[pick])
+        XCTAssertFalse(game.miraclePending)
+    }
+
+    func testUnmarkingTheBlueSquareFreesTheMiracle() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        let trigger = game.miracleTrigger
+        let pick = trigger == 0 ? 1 : 0
+        game.toggle(trigger)
+        game.useMiracle(on: pick)
+        game.toggle(pick)
+        XCTAssertNil(game.miracle)
+        XCTAssertTrue(game.miraclePending)
+    }
+
+    func testBlueSquareCountsTowardBingo() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)   // hidden square is 19 (row 4)
+        let trigger = game.miracleTrigger
+        let row = BingoDeck.lines.first { $0.contains(trigger) && $0 == $0.sorted() && $0.last! - $0.first! == 4 }!
+        game.toggle(trigger)
+        let others = row.filter { $0 != trigger && $0 != BingoDeck.freeIndex }
+        game.useMiracle(on: others[0])
+        for i in others.dropFirst() { game.toggle(i) }
+        XCTAssertTrue(game.winningLines.contains(row))
+    }
+
+    func testOldSavesWithoutAMiracleStillLoad() throws {
+        let json = #"{"seed":77,"mode":"deep","marked":[false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false],"movie":""}"#
+        let game = try JSONDecoder().decode(BingoGame.self, from: Data(json.utf8))
+        XCTAssertNil(game.miracle)
+        XCTAssertTrue(game.isValid)
+    }
+}
+
+@MainActor
+final class MiracleStoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "MovieBingoMiracleTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testFindingTheHiddenSquareOffersTheMiracle() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)
+        let trigger = store.game.miracleTrigger
+        store.toggle(trigger)
+        XCTAssertEqual(store.miracleOffer, 0)
+
+        store.miracleOffer = nil
+        store.pickingMiracle = 0
+        let pick = trigger == 0 ? 1 : 0
+        store.useMiracle(on: pick, player: 0)
+        XCTAssertNil(store.pickingMiracle)
+        XCTAssertEqual(store.game.miracle, pick)
+
+        let relaunched = GameStore(defaults: defaults)
+        XCTAssertEqual(relaunched.game.miracle, pick)
+    }
+
+    func testNewCardClearsTheMiracle() {
+        let store = GameStore(defaults: defaults)
+        store.toggle(store.game.miracleTrigger)
+        store.newCard()
+        XCTAssertNil(store.miracleOffer)
+        XCTAssertNil(store.game.miracle)
+        XCTAssertFalse(store.game.miraclePending)
+    }
+}

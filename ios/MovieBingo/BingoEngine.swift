@@ -107,6 +107,15 @@ enum BingoDeck {
     }
 
     /// Deals the 25 squares for a card number and style. The free square is always in the center.
+    /// The hidden Christmas Miracle square: one of the 24 non-free squares, picked from the card
+    /// number and style with its own random numbers so dealing is unaffected. Matches
+    /// miracleTrigger in docs/index.html.
+    static func miracleTrigger(seed: Int, mode: CardMode) -> Int {
+        var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt &+ 977)
+        let k = Int((rng.next() * 24).rounded(.down))
+        return k < freeIndex ? k : k + 1
+    }
+
     static func deal(seed: Int, mode: CardMode) -> [BingoCell] {
         var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt)
         var picked: [BingoCell] = []
@@ -128,6 +137,8 @@ struct BingoGame: Codable, Equatable, Sendable {
     var mode: CardMode
     var marked: [Bool]
     var movie: String
+    /// The square picked with this card's Christmas Miracle, shown in blue. Nil until it is used.
+    var miracle: Int? = nil
 
     static func fresh(seed: Int, mode: CardMode, movie: String = "") -> BingoGame {
         var marked = Array(repeating: false, count: 25)
@@ -142,7 +153,14 @@ struct BingoGame: Codable, Equatable, Sendable {
     /// False when a saved game is damaged and should be replaced.
     var isValid: Bool {
         marked.count == 25 && BingoDeck.cardNumbers.contains(seed)
+            && (miracle.map { (0..<25).contains($0) && $0 != BingoDeck.freeIndex } ?? true)
     }
+
+    /// The hidden square that unlocks this card's Christmas Miracle.
+    var miracleTrigger: Int { BingoDeck.miracleTrigger(seed: seed, mode: mode) }
+
+    /// True when the hidden square is marked but the free pick hasn't been used yet.
+    var miraclePending: Bool { miracle == nil && marked[miracleTrigger] }
 
     var cells: [BingoCell] { BingoDeck.deal(seed: seed, mode: mode) }
 
@@ -164,10 +182,28 @@ struct BingoGame: Codable, Equatable, Sendable {
     var isBlackout: Bool { marked.allSatisfy { $0 } }
 
     /// Marks or unmarks a square. The free square can't be changed; returns false for it.
+    /// Unmarking the hidden miracle square takes back the blue pick; unmarking the blue square
+    /// frees the miracle to be used again.
     @discardableResult
     mutating func toggle(_ index: Int) -> Bool {
         guard marked.indices.contains(index), index != BingoDeck.freeIndex else { return false }
         marked[index].toggle()
+        if index == miracleTrigger && !marked[index] {
+            if let pick = miracle { marked[pick] = false }
+            miracle = nil
+        } else if index == miracle && !marked[index] {
+            miracle = nil
+        }
+        return true
+    }
+
+    /// Uses the Christmas Miracle to mark an open square for free. Returns false if the miracle
+    /// isn't available or the square is already marked.
+    @discardableResult
+    mutating func useMiracle(on index: Int) -> Bool {
+        guard miraclePending, marked.indices.contains(index), !marked[index] else { return false }
+        marked[index] = true
+        miracle = index
         return true
     }
 }

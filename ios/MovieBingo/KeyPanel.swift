@@ -15,6 +15,8 @@ struct KeyPanel: View {
                        detail: "You saw it happen. Tap any square to see it larger, then tap Mark it. Tap it again to Unmark.")
                 KeyRow(swatch: .bingo, title: "Gold: a bingo.",
                        detail: "Five marked in a row, a column or a diagonal. Keep going for more lines, or mark every square for a blackout.")
+                KeyRow(swatch: .miracle, title: "Blue: a Christmas Miracle.",
+                       detail: "Every card hides one miracle square. Mark it and you get to mark any one other square for free. It turns blue and counts toward a bingo.")
                 KeyRow(swatch: .free, title: "Free square.",
                        detail: "Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.")
                 KeyRow(swatch: .number, title: "Card number.",
@@ -60,7 +62,7 @@ private struct KeyRow: View {
 
 /// A tiny square drawn the same way as the squares on the card.
 private struct KeySwatch: View {
-    enum Kind { case marked, bingo, free, number }
+    enum Kind { case marked, bingo, miracle, free, number }
     let kind: Kind
 
     var body: some View {
@@ -70,9 +72,9 @@ private struct KeySwatch: View {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .strokeBorder(stroke, style: StrokeStyle(lineWidth: kind == .number ? 1 : 1.5, dash: kind == .number ? [3, 2] : []))
             switch kind {
-            case .marked, .bingo:
+            case .marked, .bingo, .miracle:
                 Circle()
-                    .stroke(kind == .bingo ? Theme.gold : Theme.berry, lineWidth: 3)
+                    .stroke(kind == .bingo ? Theme.gold : (kind == .miracle ? Theme.miracle : Theme.berry), lineWidth: 3)
                     .opacity(kind == .bingo ? 0.9 : 0.6)
                     .padding(6)
                     .rotationEffect(.degrees(-12))
@@ -93,6 +95,7 @@ private struct KeySwatch: View {
         switch kind {
         case .marked, .free: Theme.berrySoft
         case .bingo: Theme.goldSoft
+        case .miracle: Theme.miracleSoft
         case .number: Theme.paper
         }
     }
@@ -101,6 +104,7 @@ private struct KeySwatch: View {
         switch kind {
         case .marked, .free: Theme.berry
         case .bingo: Theme.gold
+        case .miracle: Theme.miracle
         case .number: Theme.line
         }
     }

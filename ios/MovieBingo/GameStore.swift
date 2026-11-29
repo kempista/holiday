@@ -10,6 +10,10 @@ final class GameStore {
     private(set) var cells: [[BingoCell]]
     /// Set when a move completes a new line; the view shows it and then clears it.
     var celebration: Celebration?
+    /// Set to a player's index when they find their card's hidden Christmas Miracle square.
+    var miracleOffer: Int?
+    /// The player who is choosing their free Christmas Miracle square, if any.
+    var pickingMiracle: Int?
 
     @ObservationIgnored private let defaults: UserDefaults
     static let storageKey = "mistletoe-bingo-v11"
@@ -48,10 +52,27 @@ final class GameStore {
         let p = player ?? session.activePlayer
         guard session.players.indices.contains(p) else { return }
         let linesBefore = session.players[p].game.winningLines.count
+        let pendingBefore = session.players[p].game.miraclePending
         guard session.players[p].game.toggle(index) else { return }
+        let game = session.players[p].game
+        if !game.miraclePending && pickingMiracle == p { pickingMiracle = nil }
         save()
-        if session.players[p].game.winningLines.count > linesBefore {
+        if game.winningLines.count > linesBefore {
             celebration = Celebration.forPlayer(p, in: session)
+        } else if !pendingBefore && game.miraclePending && index == game.miracleTrigger {
+            miracleOffer = p
+        }
+    }
+
+    /// Marks an open square for free with the player's Christmas Miracle.
+    func useMiracle(on index: Int, player: Int) {
+        guard session.players.indices.contains(player) else { return }
+        let linesBefore = session.players[player].game.winningLines.count
+        guard session.players[player].game.useMiracle(on: index) else { return }
+        pickingMiracle = nil
+        save()
+        if session.players[player].game.winningLines.count > linesBefore {
+            celebration = Celebration.forPlayer(player, in: session)
         }
     }
 
@@ -87,6 +108,8 @@ final class GameStore {
         }
         refreshCells()
         celebration = nil
+        miracleOffer = nil
+        pickingMiracle = nil
         save()
     }
 
@@ -134,6 +157,8 @@ final class GameStore {
     private func finishSwitch() {
         refreshCells()
         celebration = nil
+        miracleOffer = nil
+        pickingMiracle = nil
         save()
     }
 
