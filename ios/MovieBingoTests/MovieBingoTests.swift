@@ -15,7 +15,7 @@ final class DeckTests: XCTestCase {
 
     func testSmallTownCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 1225, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["t55","u4","t9","t62","t34","u0","t73","t59","t40","t80","t56","t77","free","u24","u14","t25","u18","t70","u3","t65","t51","t64","t58","t42","t72"])
+        XCTAssertEqual(ids, ["t20","u21","t67","t43","t47","t38","u0","t10","t50","t74","t29","t58","free","t83","u33","t70","t71","u4","u3","t51","t35","t41","t73","u15","t77"])
     }
 
     func testBigScreenCardMatchesWebVersion() {
@@ -25,7 +25,7 @@ final class DeckTests: XCTestCase {
 
     func testHighestCardNumberMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 9999, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["t3","t71","u18","t20","u21","t48","t78","t16","t62","t41","t68","t59","free","t67","u25","u14","t23","t32","t18","t72","u31","t64","t9","u29","t29"])
+        XCTAssertEqual(ids, ["t47","u35","t24","t61","t51","u12","u17","t9","t21","t67","t34","t25","free","u32","t26","u27","t62","t19","t85","t28","t5","t3","t10","u31","t58"])
     }
 
     func testEveryCardHas24UniqueSquaresAndFreeCenter() {
@@ -48,7 +48,7 @@ final class DeckTests: XCTestCase {
         let deep = Squares.bigScreen + Squares.movieNods + Squares.bigScreenRare
         XCTAssertEqual(Set(classic).count, classic.count)
         XCTAssertEqual(Set(deep).count, deep.count)
-        XCTAssertEqual(Squares.smallTown.count, 83)
+        XCTAssertEqual(Squares.smallTown.count, 86)
         XCTAssertEqual(Squares.smallTownMore.count, 39)
         XCTAssertEqual(Squares.bigScreen.count, 50)
         XCTAssertEqual(Squares.movieNods.count, 24)

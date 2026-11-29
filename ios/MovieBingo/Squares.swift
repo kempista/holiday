@@ -91,7 +91,10 @@ enum Squares {
         "She asks, “What are you doing here?”",
         "She inherits an inn, bakery or tree farm",
         "He drives a red pickup truck",
-        "Picking out a tree at a tree lot"
+        "Picking out a tree at a tree lot",
+        "Opens with her at a desk in a big-city office",
+        "Baking Christmas cookies",
+        "Tearful memory of a loved one"
     ]
 
     /// Rarer moments that still only happen in these romances. Plain squares, no star.
@@ -127,7 +130,7 @@ enum Squares {
         "Lighthouse decorated for Christmas",
         "Celebrity hides out in the small town",
         "Video call with the boss mid-snowball fight",
-        "Ballroom dance lesson",
+        "Impromptu dance, just the two of them",
         "Parent hid a letter or gift for years",
         "Speed-run engagement after one week",
         "His ex is also in town",
