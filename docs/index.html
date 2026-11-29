@@ -1111,12 +1111,18 @@ footer a { color: inherit; }
     burst();
   }
 
+  // First bingo, then "That's a second one", "That's a third one" and so on.
   const LINE_MSG = [
     "That's five in a row. Somewhere a small-town mayor is beaming.",
-    "Two lines. The inn has one room left, and you're sharing it.",
-    "Three lines. The festival is saved and the developer leaves town.",
-    "Another one. At this point you could write these movies."
+    "The inn has one room left, and you're sharing it.",
+    "The festival is saved and the developer leaves town.",
+    "At this point you could write these movies."
   ];
+  const ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+  function lineMessage(n) {
+    if (n <= 1) return LINE_MSG[0];
+    return "That's a " + ORDINAL[Math.min(n, 12)] + " one. " + LINE_MSG[Math.min(n, LINE_MSG.length) - 1];
+  }
   function celebrate(p, n) {
     const all = S.players[p].marked.every(Boolean);
     let eyebrow = "";
@@ -1127,7 +1133,7 @@ footer a { color: inherit; }
     $("toastEyebrow").textContent = eyebrow;
     $("toastEyebrow").hidden = !eyebrow;
     $("toastTitle").textContent = all ? "Blackout!" : (n === 1 ? "Bingo!" : "Bingo ×" + n);
-    let msg = all ? "Every single square. Go ahead and propose by the gazebo." : LINE_MSG[Math.min(n, LINE_MSG.length) - 1];
+    let msg = all ? "Every single square. Go ahead and propose by the gazebo." : lineMessage(n);
     const movie = S.movie.trim();
     if (movie) msg += " (" + movie + ")";
     $("toastMsg").textContent = msg;

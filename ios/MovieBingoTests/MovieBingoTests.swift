@@ -132,6 +132,14 @@ final class GameTests: XCTestCase {
         XCTAssertTrue(c.message.hasSuffix("(Christmas on Cranberry Lane)"))
     }
 
+    func testExtraBingosCountUp() {
+        XCTAssertEqual(Celebration.lineMessage(1), "That's five in a row. Somewhere a small-town mayor is beaming.")
+        XCTAssertEqual(Celebration.lineMessage(2), "That's a second one. The inn has one room left, and you're sharing it.")
+        XCTAssertEqual(Celebration.lineMessage(3), "That's a third one. The festival is saved and the developer leaves town.")
+        XCTAssertEqual(Celebration.lineMessage(4), "That's a fourth one. At this point you could write these movies.")
+        XCTAssertEqual(Celebration.lineMessage(7), "That's a seventh one. At this point you could write these movies.")
+    }
+
     func testEveryBingoEarnsAChristmasCookie() {
         var game = BingoGame.fresh(seed: 10, mode: .classic)
         for i in 0..<5 { game.toggle(i) }

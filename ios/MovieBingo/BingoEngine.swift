@@ -254,12 +254,20 @@ struct Celebration: Equatable, Identifiable, Sendable {
     /// The Christmas cookie reward line shown under the message.
     var prize: String = ""
 
+    /// First bingo, then "That's a second one", "That's a third one" and so on. Matches docs/index.html.
     private static let lineMessages = [
         "That's five in a row. Somewhere a small-town mayor is beaming.",
-        "Two lines. The inn has one room left, and you're sharing it.",
-        "Three lines. The festival is saved and the developer leaves town.",
-        "Another one. At this point you could write these movies.",
+        "The inn has one room left, and you're sharing it.",
+        "The festival is saved and the developer leaves town.",
+        "At this point you could write these movies.",
     ]
+    private static let ordinals = ["", "first", "second", "third", "fourth", "fifth", "sixth",
+                                   "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"]
+
+    static func lineMessage(_ lines: Int) -> String {
+        guard lines > 1 else { return lineMessages[0] }
+        return "That's a \(ordinals[min(lines, 12)]) one. " + lineMessages[min(lines, lineMessages.count) - 1]
+    }
 
     static func forGame(_ game: BingoGame) -> Celebration {
         make(game: game, eyebrow: nil)
@@ -284,7 +292,7 @@ struct Celebration: Equatable, Identifiable, Sendable {
                                prize: "You've earned the whole plate of Christmas cookies!")
         }
         let title = lines <= 1 ? "Bingo!" : "Bingo ×\(lines)"
-        let message = lineMessages[min(max(lines, 1), lineMessages.count) - 1]
+        let message = lineMessage(lines)
         let prize = lines <= 1 ? "You've earned a Christmas cookie!" : "That's \(lines) Christmas cookies earned!"
         return Celebration(eyebrow: eyebrow, title: title, message: message + suffix, prize: prize)
     }
