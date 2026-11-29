@@ -89,7 +89,8 @@ enum Squares {
         "Red and green outfits on the couple",
         "He has a beard and a golden retriever",
         "She asks, “What are you doing here?”",
-        "She inherits an inn, bakery or tree farm"
+        "She inherits an inn, bakery or tree farm",
+        "He drives a red pickup truck"
     ]
 
     /// Rarer moments that still only happen in these romances. Plain squares, no star.
