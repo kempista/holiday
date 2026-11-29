@@ -1,5 +1,5 @@
 // The bingo squares. Keep these lists in the same order as docs/index.html: card numbers
-// deal the same card on the web and in the app only while all four lists match exactly.
+// deal the same card on the web and in the app only while all three lists match exactly.
 // Adding or reordering squares changes which card every number deals.
 
 enum Squares {
@@ -118,6 +118,7 @@ enum Squares {
     ]
 
     /// Rarer moments, shown with a star on the card. Only on Deep cuts cards.
+    /// Every one can happen in any holiday movie, so no card depends on a particular film.
     static let rare: [String] = [
         "Tree tied to a car roof",
         "Someone named Holly, Noel, Nick, Carol or Joy",
@@ -184,34 +185,30 @@ enum Squares {
         "Nobody wears a hat in a blizzard",
         "Ending set at the airport or bus station",
         "Ghost of a relative helps out",
-        "Count of days until Christmas on screen"
-    ]
-
-    /// Rarer nods to famous holiday movies. Dealt as deep cuts, shown with a star and a TV icon.
-    static let movieDeepCuts: [String] = [
-        "Crawling through an air vent",
-        "Barefoot after a “fists with your toes” tip",
-        "Office Christmas party in a skyscraper",
-        "Kid drummer runs through airport security",
-        "A disappointing CD instead of the necklace",
-        "Washed-up rock star's Christmas single",
-        "Scary neighbor with a shovel turns out kind",
-        "Fake party staged with cardboard cutouts",
-        "Aftershave slap and scream",
-        "Someone sees the world as if they'd never been born",
-        "Neighbors' donations save the family bank",
-        "Dance floor opens over a pool",
-        "“Fra-GEE-lay” (must be Italian)",
-        "Kid so bundled up they can't lower their arms",
-        "Christmas dinner at a Chinese restaurant",
-        "Squirrel leaps out of the Christmas tree",
-        "Turkey so dry it deflates",
-        "Shower duet of “Baby, It's Cold Outside”",
-        "Store Santa called out as a fake",
-        "Letters to Santa dumped on a judge's desk",
-        "Dog wearing a single antler",
-        "A gift pet that comes with strict rules",
-        "Halloween crashes Christmas",
-        "Island of Misfit Toys nod"
+        "Count of days until Christmas on screen",
+        "Someone sneaks in a back way to save the day",
+        "Someone kicks off their shoes to unwind",
+        "Office holiday party",
+        "Kid races through a crowd to deliver a message",
+        "A gift that clearly wasn't the one they hoped for",
+        "Has-been singer gets a holiday comeback",
+        "The grumpy neighbor turns out to be kind",
+        "A fake setup to fool someone",
+        "Someone yelps at their own reflection",
+        "Someone pictures how life would be without them",
+        "The whole town chips in to save someone",
+        "Someone falls into water fully dressed",
+        "A word gets hilariously mispronounced",
+        "Kid bundled up like a marshmallow",
+        "Holiday dinner plans fall apart, takeout saves it",
+        "An animal gets loose in the house",
+        "The holiday meal is a disaster",
+        "Someone sings in the shower",
+        "Someone calls out a fake Santa",
+        "A stack of letters changes everything",
+        "Pet wearing reindeer antlers",
+        "A gift causes total chaos",
+        "Leftover Halloween decorations",
+        "An outsider finds where they belong"
     ]
 }

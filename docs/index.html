@@ -179,7 +179,6 @@ h1 {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .swatch.nod::before { width: 13px; height: 13px; top: 3px; left: 3px; }
-.swatch.nod.rare::after { content: "★"; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--gold); }
 .sq.rare::before { content: "★"; position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--gold); z-index: 2; }
 .sq.on { background: var(--berry-soft); border-color: var(--berry); }
 .sq.on::after {
@@ -372,8 +371,6 @@ footer a { color: inherit; }
       <dd><b>Star: a deep cut.</b> A rarer moment that only some of these movies have. Deep cuts are only on Deep cuts cards.</dd>
       <dt><span class="swatch nod" aria-hidden="true"></span></dt>
       <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. These are on Classic cards too.</dd>
-      <dt><span class="swatch nod rare" aria-hidden="true"></span></dt>
-      <dd><b>Star and TV: a deep-cut classic.</b> A detail only a superfan of those movies would catch, like a squirrel leaping out of the tree. Only on Deep cuts cards.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
       <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
@@ -385,7 +382,7 @@ footer a { color: inherit; }
     </dl>
     <div class="styles">
       <p><b>Classic</b> cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face, plus nods to holiday classics like Die Hard and Love Actually. Expect to fill a card.</p>
-      <p><b>Deep cuts</b> are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. They include rarer nods to the holiday classics, like an air-vent crawl or a kid drummer racing through airport security. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie.</p>
+      <p><b>Deep cuts</b> are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. Every one of them can happen in any holiday movie, so you always have a shot at a bingo. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie.</p>
     </div>
   </section>
 
@@ -583,34 +580,31 @@ footer a { color: inherit; }
     "Nobody wears a hat in a blizzard",
     "Ending set at the airport or bus station",
     "Ghost of a relative helps out",
-    "Count of days until Christmas on screen"
-  ];
-  // Rarer nods to famous holiday movies: deep cuts, so only on Deep cuts cards. Star and TV icon.
-  const MOVIE_RARE = [
-    "Crawling through an air vent",
-    "Barefoot after a “fists with your toes” tip",
-    "Office Christmas party in a skyscraper",
-    "Kid drummer runs through airport security",
-    "A disappointing CD instead of the necklace",
-    "Washed-up rock star's Christmas single",
-    "Scary neighbor with a shovel turns out kind",
-    "Fake party staged with cardboard cutouts",
-    "Aftershave slap and scream",
-    "Someone sees the world as if they'd never been born",
-    "Neighbors' donations save the family bank",
-    "Dance floor opens over a pool",
-    "“Fra-GEE-lay” (must be Italian)",
-    "Kid so bundled up they can't lower their arms",
-    "Christmas dinner at a Chinese restaurant",
-    "Squirrel leaps out of the Christmas tree",
-    "Turkey so dry it deflates",
-    "Shower duet of “Baby, It's Cold Outside”",
-    "Store Santa called out as a fake",
-    "Letters to Santa dumped on a judge's desk",
-    "Dog wearing a single antler",
-    "A gift pet that comes with strict rules",
-    "Halloween crashes Christmas",
-    "Island of Misfit Toys nod"
+    "Count of days until Christmas on screen",
+    "Someone sneaks in a back way to save the day",
+    "Someone kicks off their shoes to unwind",
+    "Office holiday party",
+    "Kid races through a crowd to deliver a message",
+    "A gift that clearly wasn't the one they hoped for",
+    "Has-been singer gets a holiday comeback",
+    "The grumpy neighbor turns out to be kind",
+    "A fake setup to fool someone",
+    "Someone yelps at their own reflection",
+    "Someone pictures how life would be without them",
+    "The whole town chips in to save someone",
+    "Someone falls into water fully dressed",
+    "A word gets hilariously mispronounced",
+    "Kid bundled up like a marshmallow",
+    "Holiday dinner plans fall apart, takeout saves it",
+    "An animal gets loose in the house",
+    "The holiday meal is a disaster",
+    "Someone sings in the shower",
+    "Someone calls out a fake Santa",
+    "A stack of letters changes everything",
+    "Pet wearing reindeer antlers",
+    "A gift causes total chaos",
+    "Leftover Halloween decorations",
+    "An outsider finds where they belong"
   ];
   const FREE = "Snow on the ground";
   const MODES = { classic: { common: 24, rare: 0, salt: 1 }, deep: { common: 10, rare: 14, salt: 2 } };
@@ -650,7 +644,7 @@ footer a { color: inherit; }
     const m = MODES[mode];
     const r = rng(seed * 7919 + m.salt);
     const commons = shuffle(COMMON.concat(MOVIES).map((t, i) => ({ t, rare: false, nod: i >= COMMON.length, id: "c" + i })), r).slice(0, m.common);
-    const rares = shuffle(RARE.concat(MOVIE_RARE).map((t, i) => ({ t, rare: true, nod: i >= RARE.length, id: "r" + i })), r).slice(0, m.rare);
+    const rares = shuffle(RARE.map((t, i) => ({ t, rare: true, id: "r" + i })), r).slice(0, m.rare);
     const cells = shuffle(commons.concat(rares), r);
     cells.splice(12, 0, { t: FREE, free: true, id: "free" });
     return cells;

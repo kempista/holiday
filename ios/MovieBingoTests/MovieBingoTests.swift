@@ -43,12 +43,11 @@ final class DeckTests: XCTestCase {
     }
 
     func testSquareListsHaveNoDuplicates() {
-        let all = Squares.common + Squares.movieNods + Squares.rare + Squares.movieDeepCuts
+        let all = Squares.common + Squares.movieNods + Squares.rare
         XCTAssertEqual(Set(all).count, all.count)
         XCTAssertEqual(Squares.common.count, 80)
         XCTAssertEqual(Squares.movieNods.count, 24)
-        XCTAssertEqual(Squares.rare.count, 66)
-        XCTAssertEqual(Squares.movieDeepCuts.count, 24)
+        XCTAssertEqual(Squares.rare.count, 90)
     }
 
     func testMovieNodsAreDealtAsCommonSquares() {
@@ -64,17 +63,11 @@ final class DeckTests: XCTestCase {
         XCTAssertTrue(sawNod)
     }
 
-    func testMovieDeepCutsAreOnlyOnDeepCutsCards() {
-        var sawDeepNod = false
+    func testDeepCutsAreNeverMovieNods() {
         for seed in 1...200 {
-            for cell in BingoDeck.deal(seed: seed, mode: .deep) where cell.isRare && cell.isMovieNod {
-                sawDeepNod = true
-                XCTAssertTrue(Squares.movieDeepCuts.contains(cell.text))
-            }
-            let classic = BingoDeck.deal(seed: seed, mode: .classic)
-            XCTAssertFalse(classic.contains { Squares.movieDeepCuts.contains($0.text) })
+            let cells = BingoDeck.deal(seed: seed, mode: .deep)
+            XCTAssertFalse(cells.contains { $0.isRare && $0.isMovieNod })
         }
-        XCTAssertTrue(sawDeepNod)
     }
 
     func testTwelveWinningLines() {

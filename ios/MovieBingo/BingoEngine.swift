@@ -26,8 +26,7 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
 /// One square on a card.
 struct BingoCell: Equatable, Identifiable, Sendable {
     /// "c12" for common square 12, "r3" for rare square 3, "free" for the center.
-    /// Common numbering runs through `Squares.common` then `Squares.movieNods`;
-    /// rare numbering runs through `Squares.rare` then `Squares.movieDeepCuts`.
+    /// Common numbering runs through `Squares.common` and then `Squares.movieNods`.
     let id: String
     let text: String
     let isRare: Bool
@@ -89,10 +88,7 @@ enum BingoDeck {
             using: &rng
         ).prefix(mode.commonCount)
         let rares = shuffled(
-            (Squares.rare + Squares.movieDeepCuts).enumerated().map {
-                BingoCell(id: "r\($0.offset)", text: $0.element, isRare: true, isFree: false,
-                          isMovieNod: $0.offset >= Squares.rare.count)
-            },
+            Squares.rare.enumerated().map { BingoCell(id: "r\($0.offset)", text: $0.element, isRare: true, isFree: false) },
             using: &rng
         ).prefix(mode.rareCount)
         var cells = shuffled(Array(commons) + Array(rares), using: &rng)
