@@ -255,7 +255,7 @@ struct Celebration: Equatable, Identifiable, Sendable {
     var prize: String = ""
 
     private static let lineMessages = [
-        "That's a line. Somewhere a small-town mayor is beaming.",
+        "That's five in a row. Somewhere a small-town mayor is beaming.",
         "Two lines. The inn has one room left, and you're sharing it.",
         "Three lines. The festival is saved and the developer leaves town.",
         "Another one. At this point you could write these movies.",
