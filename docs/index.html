@@ -87,11 +87,14 @@ body {
 .pane:empty { display: none; }
 
 @media (min-width: 700px) {
-  .app.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+  .app.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .app.split .pane { max-width: 560px; padding-left: 20px; padding-right: 20px; }
-  .app.split .pane:first-child { padding-left: max(20px, env(safe-area-inset-left, 0px)); }
-  .app.split .pane:last-child { padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-  .app.split.centered .pane:last-child { align-content: center; }
+  .app.split #paneA { padding-left: max(20px, env(safe-area-inset-left, 0px)); }
+  .app.split #paneB { padding-right: max(20px, env(safe-area-inset-right, 0px)); padding-bottom: 0; }
+  .app.split #paneA { padding-bottom: 0; }
+  .app.split .pane.wide { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  /* Friends and key run across the full width below the card(s). */
+  .app.split .pane.wide { grid-column: 1 / -1; max-width: 1160px; padding-top: 18px; }
 }
 /* Foldables that report two side-by-side screen segments: split exactly at the fold. */
 @media (horizontal-viewport-segments: 2) {
@@ -306,6 +309,7 @@ footer a { color: inherit; }
 <main class="app" id="app">
   <div class="pane" id="paneA"></div>
   <div class="pane" id="paneB"></div>
+  <div class="pane wide" id="paneC"></div>
 </main>
 
 <!-- Sections below are moved into the panes by layout() -->
@@ -773,31 +777,32 @@ footer a { color: inherit; }
   }
 
   function layout() {
-    const A = $("paneA"), B = $("paneB"), app = $("app");
+    const A = $("paneA"), B = $("paneB"), C = $("paneC"), app = $("app");
     const wide = wideQuery.matches;
     const P = id => $(id);
-    let a, b;
+    let a, b, c = [];
     if (!wide) {
       a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox")];
       if (two()) a.push(P("twoBar"), P("scoreboard"), cardEl(S.active)); else a.push(cardEl(0));
       a.push(P("actions"), P("friends"), P("key"), P("footer"));
       b = [];
     } else if (!two()) {
-      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), P("actions"), P("friends"), P("key"), P("footer")];
+      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), P("actions")];
       b = [cardEl(0)];
+      c = [P("friends"), P("key"), P("footer")];
     } else {
       a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), cardEl(0), P("actions")];
-      b = [P("twoBar"), cardEl(1), P("friends"), P("key"), P("footer")];
+      b = [P("twoBar"), cardEl(1)];
+      c = [P("friends"), P("key"), P("footer")];
     }
     // Keep focus where it was if the focused element survives the move.
     const focused = document.activeElement && document.activeElement.id;
     // Park reusable sections, then drop old cards and place everything.
-    for (const el of [...A.children, ...B.children]) {
+    for (const el of [...A.children, ...B.children, ...C.children]) {
       if (el.classList.contains("card")) el.remove(); else $("parts").append(el);
     }
-    A.append(...a); B.append(...b);
+    A.append(...a); B.append(...b); C.append(...c);
     app.classList.toggle("split", wide);
-    app.classList.toggle("centered", wide && !two());
     if (focused && $(focused) && document.activeElement !== $(focused)) $(focused).focus({ preventScroll: true });
   }
 
