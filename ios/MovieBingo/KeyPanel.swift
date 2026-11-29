@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The key at the bottom of the screen: what the star, circles and colors mean,
+/// The key at the bottom of the screen: what the circles, colors and numbers mean,
 /// and what Small Town and Big Screen cards are.
 struct KeyPanel: View {
     var body: some View {
@@ -12,22 +12,22 @@ struct KeyPanel: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 KeyRow(swatch: .marked, title: "Red circle: marked.",
-                       detail: "You saw it happen. Tap any square to see it larger, then Mark it or Unmark.")
-                KeyRow(swatch: .bingo, title: "Gold: part of a bingo.",
-                       detail: "Five in a row, a column or a diagonal.")
+                       detail: "You saw it happen. Tap any square to see it larger, then tap Mark it. Tap it again to Unmark.")
+                KeyRow(swatch: .bingo, title: "Gold: a bingo.",
+                       detail: "Five marked in a row, a column or a diagonal. Keep going for more lines, or mark every square for a blackout.")
                 KeyRow(swatch: .free, title: "Free square.",
-                       detail: "The center is always marked. On Small Town cards there is always snow on the ground; on Big Screen cards, it's Christmas.")
+                       detail: "Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.")
                 KeyRow(swatch: .number, title: "Card number.",
-                       detail: "The same number and style deal the same card on any phone, in the app or on the web.")
+                       detail: "The same number and style deal the same card on any phone. Share yours so a friend can play the very same card.")
             }
 
             Divider().overlay(Theme.line)
 
             VStack(alignment: .leading, spacing: 8) {
                 (Text("Small Town").bold().foregroundColor(Theme.ink)
-                 + Text(" cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card."))
+                 + Text(" cards are for the cozy made-for-TV Christmas romance, from the opening scene at a big-city desk to the kiss in the snow: inheriting the family inn, a red pickup truck, baking Christmas cookies, and a few rarer moments only these movies have, like a secret prince. Expect to fill a card."))
                 (Text("Big Screen").bold().foregroundColor(Theme.ink)
-                 + Text(" cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to famous classics like Die Hard and Elf, and rarer moments, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film."))
+                 + Text(" cards are for any holiday movie, from Elf to Die Hard: picking out a tree at the lot, a family argument at dinner, nods to famous classics, and rarer moments like green leaves on the trees in December. Nothing on a Big Screen card depends on watching one particular film."))
             }
             .font(Theme.body(.subheadline))
             .foregroundStyle(Theme.muted)
