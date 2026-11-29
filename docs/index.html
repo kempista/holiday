@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mistletoe Movie Bingo</title>
+<meta name="description" content="Bingo for cozy Christmas TV movies. Tap a square when the big-city baker meets the small-town tree farmer. Play on your own phone, share your card with friends.">
+<meta name="theme-color" content="#E9F0F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1824" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Movie Bingo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:title" content="Mistletoe Movie Bingo">
+<meta property="og:description" content="Bingo for cozy Christmas TV movies. Share your card number and play along with friends.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column on phones; on wide screens and unfolded foldables two panes,
+   controls on one side and the card on the other, split at the fold when there is one. */
+:root {
+  --bg: #E9F0F4;
+  --paper: #FFFFFF;
+  --ink: #1B2B3A;
+  --muted: #586B7A;
+  --line: #C8D6DF;
+  --pine: #1E5B47;
+  --berry: #B3213A;
+  --berry-soft: #F6DCE1;
+  --gold: #D9A532;
+  --gold-soft: #FBEFCF;
+  --p1: #B3213A;
+  --p2: #1E6E8C;
+  --snow: rgba(255,255,255,.95);
+  --shadow: 0 1px 0 rgba(27,43,58,.06), 0 10px 30px -12px rgba(27,43,58,.25);
+  --f-display: "Grand Hotel", "Snell Roundhand", "Brush Script MT", cursive;
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1824; --paper: #162434; --ink: #E7EEF3; --muted: #95A8B7; --line: #2A3E52;
+    --pine: #62BC95; --berry: #E85A72; --berry-soft: #43202B; --gold: #F0C766; --gold-soft: #3D3320;
+    --p1: #C93A54; --p2: #2A86A8;
+    --snow: rgba(230,240,250,.7); --shadow: 0 10px 30px -12px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1824; --paper: #162434; --ink: #E7EEF3; --muted: #95A8B7; --line: #2A3E52;
+  --pine: #62BC95; --berry: #E85A72; --berry-soft: #43202B; --gold: #F0C766; --gold-soft: #3D3320;
+  --p1: #C93A54; --p2: #2A86A8;
+  --snow: rgba(230,240,250,.7); --shadow: 0 10px 30px -12px rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-text-size-adjust: 100%;
+}
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+.app { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); }
+.pane {
+  display: grid; gap: 18px; align-content: start;
+  width: 100%; max-width: 600px; margin: 0 auto;
+  padding-block: 16px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  min-width: 0;
+}
+.pane:empty { display: none; }
+
+@media (min-width: 700px) {
+  .app.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+  .app.split .pane { max-width: 560px; padding-left: 20px; padding-right: 20px; }
+  .app.split .pane:first-child { padding-left: max(20px, env(safe-area-inset-left, 0px)); }
+  .app.split .pane:last-child { padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .app.split.centered .pane:last-child { align-content: center; }
+}
+/* Foldables that report two side-by-side screen segments: split exactly at the fold. */
+@media (horizontal-viewport-segments: 2) {
+  .app.split {
+    grid-template-columns: env(viewport-segment-width 0 0, 1fr) env(viewport-segment-width 1 0, 1fr);
+    column-gap: calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px));
+  }
+  .overlay { left: env(viewport-segment-left 1 0, 0px); }
+}
+
+header { display: grid; gap: 6px; text-align: center; }
+.topbar { display: flex; justify-content: flex-end; }
+h1 {
+  font-family: var(--f-display); font-weight: 400;
+  font-size: clamp(2.6rem, 10vw, 3.8rem); line-height: 1;
+  margin: 0; color: var(--berry); text-wrap: balance;
+}
+.tagline { margin: 0; color: var(--muted); font-size: .95rem; text-wrap: balance; }
+
+.iconbtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 600 .85rem var(--f-body); color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 14px; min-height: 40px; cursor: pointer;
+}
+.iconbtn svg { width: 18px; height: 18px; }
+
+.seg { display: inline-flex; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px; justify-self: center; }
+.seg button {
+  font: 600 .9rem var(--f-body); color: var(--muted); background: none; border: 0;
+  border-radius: 999px; padding: 8px 18px; min-height: 38px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--pine); color: var(--paper); }
+
+.movie { display: grid; gap: 2px; padding: 0 4px; }
+.movie label, .eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.movie input {
+  font: 600 1.15rem var(--f-body); color: var(--ink); background: transparent; width: 100%; min-width: 0;
+  border: 0; border-bottom: 2px dashed var(--line); padding: 6px 2px; min-height: 44px; border-radius: 0;
+}
+.movie input::placeholder { color: var(--muted); font-weight: 500; opacity: .8; }
+.movie input:focus { outline: none; border-bottom-color: var(--berry); }
+
+.card {
+  background: var(--paper); border-radius: 18px; box-shadow: var(--shadow);
+  padding: 14px 12px 12px; border: 1px solid var(--line); position: relative;
+  display: grid; gap: 6px; min-width: 0;
+}
+.card::before {
+  content: ""; position: absolute; left: 18px; right: 18px; top: -1px; height: 5px; border-radius: 0 0 4px 4px;
+  background: repeating-linear-gradient(-45deg, var(--stripe, var(--berry)) 0 8px, var(--paper) 8px 16px);
+}
+.card[data-player="1"] { --stripe: var(--p2); }
+.cardhead { display: flex; align-items: center; gap: 8px; padding: 2px 2px 4px; }
+.badge {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  color: #fff; font: 800 13px var(--f-body); background: var(--p1);
+}
+.badge.two { background: var(--p2); }
+.cardhead input {
+  flex: 1; min-width: 0; font: 700 1rem var(--f-body); color: var(--ink);
+  background: transparent; border: 0; border-bottom: 1px dashed transparent; padding: 6px 2px; min-height: 40px;
+}
+.cardhead input:hover { border-bottom-color: var(--line); }
+.cardhead input:focus { outline: none; border-bottom-color: var(--berry); }
+.letters, .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.letters span { font-family: var(--f-display); font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.1; text-align: center; color: var(--pine); }
+.app.split .letters span { font-size: 2.2rem; }
+.sq {
+  position: relative; aspect-ratio: 1 / 1.08; max-width: 100%; min-width: 0;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+  font: 500 clamp(9.5px, 2.55vw, 13.5px)/1.18 var(--f-body);
+  padding: 5px 4px; display: flex; align-items: center; justify-content: center; text-align: center;
+  cursor: pointer; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+  transition: background-color .15s, border-color .15s, transform .1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.app.split .sq { font-size: clamp(10px, 1.25vw, 13.5px); }
+.sq:hover { border-color: var(--pine); }
+.sq:active { transform: scale(.97); }
+.sq .txt { position: relative; z-index: 2; }
+.sq.nod, .sq.rare { padding-top: 13px; }
+.sq .nodicon, .swatch.nod::before {
+  content: ""; position: absolute; top: 3px; left: 4px; width: 10px; height: 10px; background: var(--pine); z-index: 2;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.swatch.nod::before { width: 13px; height: 13px; top: 3px; left: 3px; }
+.sq.rare::before { content: "★"; position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--gold); z-index: 2; }
+.sq.on { background: var(--berry-soft); border-color: var(--berry); }
+.sq.on::after {
+  content: ""; position: absolute; z-index: 1; width: 78%; aspect-ratio: 1; border-radius: 50%;
+  border: 3px solid var(--berry); opacity: .55; transform: rotate(-12deg); animation: stamp .22s ease-out;
+}
+.sq.win { background: var(--gold-soft); border-color: var(--gold); }
+.sq.win::after { border-color: var(--gold); opacity: .9; }
+.sq.free { font-weight: 700; cursor: default; }
+.sq.free .txt small { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.6em; color: var(--berry); line-height: 1; }
+@keyframes stamp { from { transform: scale(1.4) rotate(-30deg); opacity: 0; } to { transform: scale(1) rotate(-12deg); opacity: .55; } }
+
+.status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin-top: 6px; padding: 0 2px; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.status strong { color: var(--ink); }
+.status .star { color: var(--gold); }
+.status .num { font-family: var(--f-mono); letter-spacing: .04em; }
+
+.twobar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.linkbtn { font: 600 .9rem var(--f-body); color: var(--berry); background: none; border: 0; min-height: 44px; padding: 0 4px; cursor: pointer; }
+
+.scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.score {
+  display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-height: 52px;
+  color: var(--ink); font: inherit; cursor: pointer;
+}
+.score[aria-pressed="true"] { border: 2px solid var(--p1); background: color-mix(in srgb, var(--p1) 14%, var(--paper)); }
+.score.two[aria-pressed="true"] { border-color: var(--p2); background: color-mix(in srgb, var(--p2) 14%, var(--paper)); }
+.score b { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.score > span:last-child { min-width: 0; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions .btn { flex: 1 1 140px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: 600 .9rem var(--f-body); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; min-height: 44px; cursor: pointer;
+}
+.btn:hover { border-color: var(--pine); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--berry); color: #fff; border-color: var(--berry); }
+.btn.green { background: var(--pine); color: var(--paper); border-color: var(--pine); }
+.btn[aria-pressed="true"] { background: var(--pine); color: var(--paper); border-color: var(--pine); }
+:is(.btn, .seg button, .iconbtn, .score, .linkbtn, .sq, input, .switch input):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+.panel h2 { margin: 0; font-size: 1.05rem; }
+.panel p { margin: 0; color: var(--muted); font-size: .92rem; max-width: 62ch; }
+.panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.panel .row .btn { flex: 1 1 160px; }
+.panel hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+.load label { font-size: .85rem; color: var(--muted); }
+.load input {
+  font: 500 1rem var(--f-mono); width: 8ch; padding: 9px 10px; min-height: 44px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+}
+.copybox { font: .85rem var(--f-body); width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; min-height: 44px; }
+.switch b { display: block; font-size: .95rem; }
+.switch small { color: var(--muted); }
+.switch input { appearance: none; -webkit-appearance: none; flex: none; width: 50px; height: 30px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.switch input:checked { background: var(--pine); }
+.switch input:checked::after { transform: translateX(20px); }
+
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 12px; padding: 10px 12px; }
+.confirm span { flex: 1 1 220px; font-size: .9rem; }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  padding: 24px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px));
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.toast {
+  background: var(--paper); border: 2px solid var(--gold); border-radius: 20px; box-shadow: var(--shadow);
+  padding: 22px 26px; text-align: center; max-width: 360px; display: grid; gap: 8px;
+  animation: pop .35s cubic-bezier(.2,1.4,.4,1);
+}
+.toast .eyebrow { color: var(--pine); }
+.toast h2 { font-family: var(--f-display); font-weight: 400; font-size: 3.4rem; line-height: 1; margin: 0; color: var(--berry); }
+.toast p { margin: 0 0 6px; color: var(--muted); }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.key { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+.key h2 { margin: 0; font-size: 1.05rem; }
+.key dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+.key dt { display: flex; justify-content: center; }
+.key dd { margin: 0; font-size: .9rem; color: var(--muted); }
+.key dd b { color: var(--ink); font-weight: 600; }
+.swatch {
+  position: relative; width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper);
+  display: grid; place-items: center; font: 700 10px var(--f-body); color: var(--ink); flex: none;
+}
+.swatch.rare::before { content: "★"; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--gold); }
+.swatch.on { background: var(--berry-soft); border-color: var(--berry); }
+.swatch.on::after, .swatch.win::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 3px solid var(--berry); opacity: .6; transform: rotate(-12deg); }
+.swatch.win { background: var(--gold-soft); border-color: var(--gold); }
+.swatch.win::after { border-color: var(--gold); opacity: .9; }
+.swatch.free { font-family: var(--f-display); font-weight: 400; font-size: 15px; color: var(--berry); background: var(--berry-soft); border-color: var(--berry); }
+.swatch.num { width: auto; padding: 0 6px; font: 500 11px var(--f-mono); color: var(--muted); border-style: dashed; }
+.key .styles { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.key .styles p { margin: 0; font-size: .9rem; color: var(--muted); max-width: 62ch; }
+.key .styles b { color: var(--ink); }
+
+footer { text-align: center; color: var(--muted); font-size: .8rem; }
+footer a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sq.on::after, .toast { animation: none; }
+  .sq, .switch input, .switch input::after { transition: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main class="app" id="app">
+  <div class="pane" id="paneA"></div>
+  <div class="pane" id="paneB"></div>
+</main>
+
+<!-- Sections below are moved into the panes by layout() -->
+<div id="parts" hidden>
+  <header id="header">
+    <div class="topbar">
+      <button type="button" class="iconbtn" id="themeBtn" aria-label="Appearance: Auto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        <span id="themeLabel">Auto</span>
+      </button>
+    </div>
+    <h1>Mistletoe Movie Bingo</h1>
+    <p class="tagline" id="tagline">Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.</p>
+  </header>
+
+  <div class="seg" id="styleBar" role="group" aria-label="Card style">
+    <button type="button" data-mode="classic" aria-pressed="true">Classic</button>
+    <button type="button" data-mode="deep" aria-pressed="false">Deep cuts</button>
+  </div>
+
+  <div class="movie" id="moviePanel">
+    <label for="movieTitle">Now watching</label>
+    <input id="movieTitle" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Type the movie's name">
+  </div>
+
+  <div id="confirmBox" class="confirm" role="alertdialog" aria-labelledby="confirmText" hidden>
+    <span id="confirmText"></span>
+    <button type="button" class="btn primary" id="confirmYes">Yes</button>
+    <button type="button" class="btn" id="confirmNo">Keep playing</button>
+  </div>
+
+  <div class="twobar" id="twoBar">
+    <span class="eyebrow">Two players on this device</span>
+    <button type="button" class="linkbtn" id="onePlayerBtn">One player</button>
+  </div>
+
+  <div class="scoreboard" id="scoreboard" role="group" aria-label="Whose card is showing"></div>
+
+  <div class="actions" id="actions">
+    <button type="button" class="btn primary" id="newCard">New card</button>
+    <button type="button" class="btn" id="clearMarks">Clear marks</button>
+    <button type="button" class="btn" id="wake" aria-pressed="false">Keep screen on</button>
+  </div>
+
+  <section class="panel" id="friends" aria-labelledby="friendsTitle">
+    <h2 id="friendsTitle">Playing with friends</h2>
+    <p id="friendsText">Everyone plays on their own phone. Send your card link so a friend can play the very same card, or let everyone deal their own and race to the first bingo. The iPhone app and this page deal the same cards.</p>
+    <div class="row">
+      <button type="button" class="btn green" id="shareBtn">Share my card</button>
+    </div>
+    <input class="copybox" id="shareText" readonly hidden aria-label="Link to share">
+    <div class="row load">
+      <label for="seedInput">Card number</label>
+      <input id="seedInput" inputmode="numeric" maxlength="4" placeholder="1225" autocomplete="off">
+      <button type="button" class="btn" id="loadSeed">Play this card</button>
+    </div>
+    <hr>
+    <label class="switch">
+      <span><b>Two players on this device</b><small>Only one phone or tablet between you? Each player gets their own card.</small></span>
+      <input type="checkbox" id="twoToggle" role="switch">
+    </label>
+  </section>
+
+  <section class="key" id="key" aria-labelledby="keyTitle">
+    <h2 id="keyTitle">Key</h2>
+    <dl>
+      <dt><span class="swatch rare" aria-hidden="true"></span></dt>
+      <dd><b>Star: a deep cut.</b> A rarer moment that only some of these movies have. Deep cuts are only on Deep cuts cards.</dd>
+      <dt><span class="swatch nod" aria-hidden="true"></span></dt>
+      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. These are on Classic cards too.</dd>
+      <dt><span class="swatch on" aria-hidden="true"></span></dt>
+      <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
+      <dt><span class="swatch win" aria-hidden="true"></span></dt>
+      <dd><b>Gold: part of a bingo.</b> Five in a row, a column or a diagonal.</dd>
+      <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
+      <dd><b>Free square.</b> The center is always marked: there is always snow on the ground.</dd>
+      <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
+      <dd><b>Card number.</b> The same number and style deal the same card on any phone, here or in the app.</dd>
+    </dl>
+    <div class="styles">
+      <p><b>Classic</b> cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face, plus nods to holiday classics like Die Hard and Love Actually. Expect to fill a card.</p>
+      <p><b>Deep cuts</b> are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. Every one of them can happen in any holiday movie, so you always have a shot at a bingo. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie.</p>
+    </div>
+  </section>
+
+  <footer id="footer">
+    Marks are saved on this device, so you can close the page during the commercials.<br>
+    <span id="installTip">Add it to your home screen to play offline.</span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="toast" role="alertdialog" aria-labelledby="toastTitle" aria-describedby="toastMsg">
+    <span class="eyebrow" id="toastEyebrow" hidden></span>
+    <h2 id="toastTitle">Bingo!</h2>
+    <p id="toastMsg"></p>
+    <button type="button" class="btn primary" id="toastOk">Back to the movie</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Keep these lists in the same order as ios/MovieBingo/Squares.swift: card numbers deal the
+  // same card on the web and in the app only while both lists match exactly.
+  const COMMON = [
+    "Big-city career woman goes back to her hometown",
+    "Her boss calls on the big day",
+    "Family business is in trouble",
+    "Developer wants to buy the town",
+    "Hot cocoa with tiny marshmallows",
+    "Snowball fight",
+    "Almost falls skating, gets caught",
+    "Cutting down a Christmas tree",
+    "Cookie decorating montage",
+    "Flour on someone's face",
+    "Love interest is a widower",
+    "Kid plays matchmaker",
+    "Ugly Christmas sweater",
+    "Town tree lighting",
+    "Almost-kiss gets interrupted",
+    "The boyfriend back in the city is a jerk",
+    "Hero in flannel",
+    "Cozy inn or B&B",
+    "Decorating montage",
+    "Older stranger gives love advice",
+    "“The true meaning of Christmas”",
+    "Sleigh or carriage ride",
+    "Gingerbread house",
+    "Snowed in by a storm",
+    "Third-act misunderstanding",
+    "Grand gesture in front of the whole town",
+    "Kiss as snow starts falling",
+    "Everything has to be done by Christmas Eve",
+    "Reunited with high school sweetheart",
+    "Caroling",
+    "Mistletoe moment",
+    "Hero owns a tree farm",
+    "Writing a letter to Santa",
+    "Ornament with a sad backstory",
+    "Obviously fake snow",
+    "Chopping firewood",
+    "Christmas pageant or play",
+    "“I forgot how much I love Christmas”",
+    "Coffee cup that is clearly empty",
+    "Main character hates Christmas",
+    "Heroine runs a bakery",
+    "Dog in a Christmas sweater",
+    "Fake dating arrangement",
+    "Runs through town to stop someone leaving",
+    "Work laptop shut for good",
+    "Gift-wrapping scene",
+    "Santa-ish guy winks at the end",
+    "Town festival needs saving",
+    "Matching pajamas",
+    "Holiday-pun business name",
+    "She spills coffee on him",
+    "Meet-cute collision on the sidewalk",
+    "Gazebo covered in lights",
+    "Hero is a carpenter or handyman",
+    "Stringing popcorn or cranberries",
+    "Diner where everyone knows her name",
+    "Mom asks when she's settling down",
+    "Best friend exists only to give advice",
+    "Heels in the snow",
+    "Red coat on the heroine",
+    "Building a snowman",
+    "Choosing to stay in the small town",
+    "Turns down the big promotion",
+    "Christmas market stroll",
+    "Roasting chestnuts or s'mores",
+    "Late-night talk by the fireplace",
+    "Mayor runs the festival",
+    "Childhood photo of the couple together",
+    "Kid is sad about a missing parent",
+    "Hero sings or plays guitar",
+    "Pine-cone or wreath craft",
+    "Tree topper placed together",
+    "Snow starts as soon as they kiss",
+    "Shopping montage on Main Street",
+    "Overheard half a conversation",
+    "Ice skating rink in the town square",
+    "Car breaks down outside town",
+    "Red and green outfits on the couple",
+    "Hero has a beard and a golden retriever",
+    "She asks, “What are you doing here?”"
+  ];
+  // Nods to famous holiday movies. They count as common squares and show a small TV icon.
+  const MOVIES = [
+    "Someone insists Die Hard is a Christmas movie",
+    "A “Yippee-ki-yay” or other Die Hard nod",
+    "Love confessed on cue cards at the door",
+    "Airport hugs montage",
+    "A kid gets left home alone",
+    "Home Alone-style booby trap",
+    "“Every time a bell rings…”",
+    "It's a Wonderful Life on a TV in the background",
+    "A leg lamp in the window",
+    "Tongue stuck to a frozen pole",
+    "“You'll shoot your eye out”",
+    "Lights so bright the power flickers",
+    "Surprise relatives roll up in an RV",
+    "Syrup on spaghetti or another Elf nod",
+    "Holiday house swap",
+    "Proving Santa is real in court",
+    "Someone's heart grows three sizes",
+    "A sleigh bell only believers can hear",
+    "A Christmas Carol-style ghost visit",
+    "Someone says “Bah, humbug”",
+    "Rudolph or Frosty special on TV",
+    "Fighting over the year's must-have toy",
+    "Someone accidentally becomes Santa",
+    "“White Christmas” plays or gets sung"
+  ];
+  const RARE = [
+    "Tree tied to a car roof",
+    "Someone named Holly, Noel, Nick, Carol or Joy",
+    "Secret prince or royal",
+    "Love rival is a lawyer",
+    "Chili or pie contest",
+    "Hero is connected to the North Pole",
+    "Wish, time loop or Christmas magic",
+    "No cell signal, and she grows to love it",
+    "Green leaves on the trees in December",
+    "No visible breath in the “freezing” cold",
+    "A real live reindeer",
+    "Scrooge boss has a change of heart",
+    "Snow globe matters to the plot",
+    "90s sitcom star cameo",
+    "First kiss in the last 5 minutes",
+    "Family tradition with a name",
+    "Slips off a ladder hanging lights",
+    "Toy drive is short on toys",
+    "Grandpa tells a dad joke",
+    "She's writing an article about the town",
+    "Old letter found in the attic",
+    "Twin or lookalike swap",
+    "Jukebox plays a Christmas song",
+    "Event planner hired for the festival",
+    "Earmuffs worn indoors",
+    "Christmas wedding",
+    "City ex shows up in town",
+    "Snowman-building contest",
+    "Gala with a gown reveal",
+    "Candy cane stirring a drink",
+    "“It's a Christmas miracle!”",
+    "“One year later” epilogue",
+    "Hero is secretly rich",
+    "Someone falls into a snowbank",
+    "Visible palm tree",
+    "Hanukkah gets one line",
+    "Elf costume on an adult",
+    "Character is a toy designer",
+    "Mean girl from high school is back",
+    "Bakery with a secret family recipe",
+    "Love interest's name is Chase, Jake or Ben",
+    "Horse-drawn hayride",
+    "Christmas cookie exchange",
+    "Lighthouse decorated for Christmas",
+    "Celebrity hides out in the small town",
+    "Video call with the boss mid-snowball fight",
+    "Ballroom dance lesson",
+    "Parent hid a letter or gift for years",
+    "Speed-run engagement after one week",
+    "Hero's ex is also in town",
+    "Christmas tree falls over",
+    "Mall Santa turns out to be real",
+    "Recipe card in Grandma's handwriting",
+    "Ice fishing or frozen pond scene",
+    "Puppy as a Christmas gift",
+    "Character cries over a nutcracker",
+    "Radio DJ dedicates a song",
+    "Advent calendar with clues",
+    "Someone plays piano at a party",
+    "Ugly sweater contest",
+    "Mistletoe hung by a meddling relative",
+    "Fruitcake joke",
+    "Nobody wears a hat in a blizzard",
+    "Ending set at the airport or bus station",
+    "Ghost of a relative helps out",
+    "Count of days until Christmas on screen",
+    "Someone sneaks in a back way to save the day",
+    "Someone kicks off their shoes to unwind",
+    "Office holiday party",
+    "Kid races through a crowd to deliver a message",
+    "A gift that clearly wasn't the one they hoped for",
+    "Has-been singer gets a holiday comeback",
+    "The grumpy neighbor turns out to be kind",
+    "A fake setup to fool someone",
+    "Someone yelps at their own reflection",
+    "Someone pictures how life would be without them",
+    "The whole town chips in to save someone",
+    "Someone falls into water fully dressed",
+    "A word gets hilariously mispronounced",
+    "Kid bundled up like a marshmallow",
+    "Holiday dinner plans fall apart, takeout saves it",
+    "An animal gets loose in the house",
+    "The holiday meal is a disaster",
+    "Someone sings in the shower",
+    "Someone calls out a fake Santa",
+    "A stack of letters changes everything",
+    "Pet wearing reindeer antlers",
+    "A gift causes total chaos",
+    "Leftover Halloween decorations",
+    "An outsider finds where they belong"
+  ];
+  const FREE = "Snow on the ground";
+  const MODES = { classic: { common: 24, rare: 0, salt: 1 }, deep: { common: 10, rare: 14, salt: 2 } };
+  const LINES = [];
+  for (let i = 0; i < 5; i++) {
+    LINES.push([0,1,2,3,4].map(c => i * 5 + c));
+    LINES.push([0,1,2,3,4].map(r => r * 5 + i));
+  }
+  LINES.push([0,6,12,18,24], [4,8,12,16,20]);
+  // Set to true in the Claude artifact copy, where links with ?card= and installing aren't available.
+  const ARTIFACT = false;
+  const NAMES = ["Player 1", "Player 2"];
+  const KEY = "mistletoe-bingo-v6", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
+
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wideQuery = matchMedia("(min-width: 700px), (horizontal-viewport-segments: 2)");
+  const pad = n => String(n).padStart(4, "0");
+
+  // ---- Dealing (must match the iOS app exactly) ----
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, r) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function deal(seed, mode) {
+    const m = MODES[mode];
+    const r = rng(seed * 7919 + m.salt);
+    const commons = shuffle(COMMON.concat(MOVIES).map((t, i) => ({ t, rare: false, nod: i >= COMMON.length, id: "c" + i })), r).slice(0, m.common);
+    const rares = shuffle(RARE.map((t, i) => ({ t, rare: true, id: "r" + i })), r).slice(0, m.rare);
+    const cells = shuffle(commons.concat(rares), r);
+    cells.splice(12, 0, { t: FREE, free: true, id: "free" });
+    return cells;
+  }
+  const randomSeed = () => 1 + Math.floor(Math.random() * 9999);
+  const validSeed = n => Number.isInteger(n) && n >= 1 && n <= 9999;
+
+  // ---- Saved session ----
+  function freshMarks() { const m = Array(25).fill(false); m[12] = true; return m; }
+  function newPlayer(seed, name) { return { name, seed, marked: freshMarks() }; }
+  function valid(s) {
+    return s && MODES[s.mode] && Array.isArray(s.players) && s.players.length >= 1 && s.players.length <= 2
+      && s.players.every(p => validSeed(p.seed) && Array.isArray(p.marked) && p.marked.length === 25)
+      && (s.active === 0 || s.active === 1) && s.active < s.players.length;
+  }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (valid(s)) { s.movie = s.movie || ""; return s; }
+    } catch (e) {}
+    try {
+      const o = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (o && MODES[o.mode] && validSeed(o.seed) && Array.isArray(o.marked) && o.marked.length === 25) {
+        return { mode: o.mode, movie: o.movie || "", players: [{ name: NAMES[0], seed: o.seed, marked: o.marked }], active: 0 };
+      }
+    } catch (e) {}
+    return { mode: "classic", movie: "", players: [newPlayer(randomSeed(), NAMES[0])], active: 0 };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  let S = load();
+  let cells = [];
+  const redeal = () => { cells = S.players.map(p => deal(p.seed, S.mode)); };
+  redeal();
+
+  const two = () => S.players.length === 2;
+  const nameOf = i => (S.players[i].name || "").trim() || NAMES[i];
+  const winsOf = i => LINES.filter(l => l.every(k => S.players[i].marked[k]));
+  const markedOf = i => S.players[i].marked.filter(Boolean).length;
+  const hasMarks = i => S.players[i].marked.some((m, k) => m && k !== 12);
+  const anyMarks = () => S.players.some((_, i) => hasMarks(i));
+  function unusedSeed(taken) { let n; do { n = randomSeed(); } while (taken.includes(n)); return n; }
+
+  // ---- Rendering ----
+  function cardEl(p) {
+    const card = document.createElement("section");
+    card.className = "card";
+    card.dataset.player = p;
+    card.setAttribute("aria-label", two() ? nameOf(p) + "'s card" : "Bingo card");
+    const wins = winsOf(p), winSet = new Set(wins.flat());
+
+    if (two()) {
+      const head = document.createElement("div");
+      head.className = "cardhead";
+      head.innerHTML = '<span class="badge' + (p ? " two" : "") + '" aria-hidden="true">' + (p + 1) + "</span>";
+      const inp = document.createElement("input");
+      inp.id = "name-" + p; inp.maxLength = 20; inp.value = S.players[p].name; inp.placeholder = NAMES[p];
+      inp.setAttribute("aria-label", "Player " + (p + 1) + " name");
+      inp.addEventListener("input", () => { S.players[p].name = inp.value; save(); renderScoreboard(); });
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") inp.blur(); });
+      head.append(inp);
+      card.append(head);
+    }
+
+    const letters = document.createElement("div");
+    letters.className = "letters"; letters.setAttribute("aria-hidden", "true");
+    letters.innerHTML = "<span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>";
+    card.append(letters);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    cells[p].forEach((c, i) => {
+      const on = S.players[p].marked[i];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = "sq-" + p + "-" + i;
+      b.className = "sq" + (c.rare ? " rare" : "") + (c.nod ? " nod" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
+      b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (deep cut)" : "") + (c.nod ? " (holiday classic)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
+      if (c.free) b.setAttribute("aria-disabled", "true");
+      const span = document.createElement("span");
+      span.className = "txt";
+      if (c.free) { span.innerHTML = "<small>Free</small>"; span.append(c.t); } else span.textContent = c.t;
+      b.append(span);
+      if (c.nod) { const icon = document.createElement("span"); icon.className = "nodicon"; icon.setAttribute("aria-hidden", "true"); b.append(icon); }
+      b.addEventListener("click", () => toggle(p, i));
+      grid.append(b);
+    });
+    card.append(grid);
+
+    const st = document.createElement("div");
+    st.className = "status";
+    st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
+      + (S.mode === "deep" ? '<span><span class="star">★</span> deep cut</span>' : "")
+      + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
+    card.append(st);
+    return card;
+  }
+
+  function renderScoreboard() {
+    const sb = $("scoreboard");
+    sb.textContent = "";
+    if (!two()) return;
+    S.players.forEach((_, p) => {
+      const w = winsOf(p).length;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "score" + (p ? " two" : "");
+      b.setAttribute("aria-pressed", String(S.active === p));
+      b.innerHTML = '<span class="badge' + (p ? " two" : "") + '" aria-hidden="true">' + (p + 1) + "</span><span><b></b><small></small></span>";
+      b.querySelector("b").textContent = nameOf(p);
+      b.querySelector("small").textContent = w + (w === 1 ? " bingo" : " bingos") + " · " + markedOf(p) + " marked";
+      b.addEventListener("click", () => { if (S.active !== p) { S.active = p; save(); render(); } });
+      sb.append(b);
+    });
+  }
+
+  function layout() {
+    const A = $("paneA"), B = $("paneB"), app = $("app");
+    const wide = wideQuery.matches;
+    const P = id => $(id);
+    let a, b;
+    if (!wide) {
+      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox")];
+      if (two()) a.push(P("twoBar"), P("scoreboard"), cardEl(S.active)); else a.push(cardEl(0));
+      a.push(P("actions"), P("friends"), P("key"), P("footer"));
+      b = [];
+    } else if (!two()) {
+      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), P("actions"), P("friends"), P("key"), P("footer")];
+      b = [cardEl(0)];
+    } else {
+      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), cardEl(0), P("actions")];
+      b = [P("twoBar"), cardEl(1), P("friends"), P("key"), P("footer")];
+    }
+    // Keep focus where it was if the focused element survives the move.
+    const focused = document.activeElement && document.activeElement.id;
+    // Park reusable sections, then drop old cards and place everything.
+    for (const el of [...A.children, ...B.children]) {
+      if (el.classList.contains("card")) el.remove(); else $("parts").append(el);
+    }
+    A.append(...a); B.append(...b);
+    app.classList.toggle("split", wide);
+    app.classList.toggle("centered", wide && !two());
+    if (focused && $(focused) && document.activeElement !== $(focused)) $(focused).focus({ preventScroll: true });
+  }
+
+  function render() {
+    document.querySelectorAll("#styleBar button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
+    if (document.activeElement !== $("movieTitle")) $("movieTitle").value = S.movie;
+    $("tagline").textContent = two()
+      ? "Two cards, one movie. Whoever spots it taps it on their own card."
+      : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.";
+    $("twoToggle").checked = two();
+    $("newCard").textContent = two() ? "New cards" : "New card";
+    $("clearMarks").disabled = !anyMarks();
+    $("shareBtn").textContent = two() ? "Share our cards" : "Share my card";
+    renderScoreboard();
+    layout();
+  }
+
+  // ---- Moves ----
+  function toggle(p, i) {
+    if (i === 12) return;
+    const before = winsOf(p).length;
+    S.players[p].marked[i] = !S.players[p].marked[i];
+    save();
+    render();
+    const sq = $("sq-" + p + "-" + i);
+    if (sq) sq.focus({ preventScroll: true });
+    const now = winsOf(p).length;
+    if (now > before) celebrate(p, now);
+  }
+
+  const LINE_MSG = [
+    "That's a line. Somewhere a small-town mayor is beaming.",
+    "Two lines. The inn has one room left, and you're sharing it.",
+    "Three lines. The festival is saved and the developer leaves town.",
+    "Another one. At this point you could write these movies."
+  ];
+  function celebrate(p, n) {
+    const all = S.players[p].marked.every(Boolean);
+    let eyebrow = "";
+    if (two()) {
+      const rival = winsOf(1 - p).length;
+      eyebrow = (n === 1 && rival === 0) ? nameOf(p) + " is first to bingo!" : nameOf(p);
+    }
+    $("toastEyebrow").textContent = eyebrow;
+    $("toastEyebrow").hidden = !eyebrow;
+    $("toastTitle").textContent = all ? "Blackout!" : (n === 1 ? "Bingo!" : "Bingo ×" + n);
+    let msg = all ? "Every single square. Go ahead and propose by the gazebo." : LINE_MSG[Math.min(n, LINE_MSG.length) - 1];
+    const movie = S.movie.trim();
+    if (movie) msg += " (" + movie + ")";
+    $("toastMsg").textContent = msg;
+    $("overlay").hidden = false;
+    $("toastOk").focus();
+    if (navigator.vibrate) { try { navigator.vibrate([30, 40, 60]); } catch (e) {} }
+    burst();
+  }
+  const closeToast = () => { $("overlay").hidden = true; };
+  $("toastOk").addEventListener("click", closeToast);
+  $("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeToast(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeToast(); hideConfirm(); } });
+
+  // In-page confirmation for anything that clears marks.
+  let pending = null;
+  function ask(needed, text, yes, fn) {
+    if (!needed) { fn(); return; }
+    $("confirmText").textContent = text;
+    $("confirmYes").textContent = yes;
+    pending = fn;
+    $("confirmBox").hidden = false;
+    $("confirmYes").focus();
+  }
+  function hideConfirm() { $("confirmBox").hidden = true; pending = null; }
+  $("confirmYes").addEventListener("click", () => { const f = pending; hideConfirm(); if (f) f(); });
+  $("confirmNo").addEventListener("click", hideConfirm);
+
+  function refresh() { redeal(); save(); render(); }
+
+  $("newCard").addEventListener("click", () => ask(anyMarks(),
+    two() ? "Deal new cards for both players? Marks will be cleared." : "Deal a new card? Your marks will be cleared.",
+    "Deal", () => {
+      const taken = [];
+      S.players.forEach(p => { const n = unusedSeed(taken); taken.push(n); p.seed = n; p.marked = freshMarks(); });
+      refresh();
+    }));
+  $("clearMarks").addEventListener("click", () => ask(anyMarks(),
+    two() ? "Clear both cards?" : "Clear every mark on this card?",
+    "Clear marks", () => { S.players.forEach(p => { p.marked = freshMarks(); }); refresh(); }));
+  document.querySelectorAll("#styleBar button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.mode === S.mode) return;
+    ask(anyMarks(), "Switch card style? This deals new cards and clears marks.", "Switch", () => {
+      S.mode = b.dataset.mode;
+      S.players.forEach(p => { p.marked = freshMarks(); });
+      refresh();
+    });
+  }));
+  function playCard(n, mode) {
+    const p = S.active;
+    const who = two() ? nameOf(p) + " " : "";
+    ask(hasMarks(p) || (mode && mode !== S.mode && anyMarks()), "Switch " + who + "to card " + pad(n) + "? Marks on it will be cleared.", "Switch", () => {
+      if (mode && mode !== S.mode) { S.mode = mode; S.players.forEach(q => { q.marked = freshMarks(); }); }
+      S.players[p].seed = n; S.players[p].marked = freshMarks();
+      refresh();
+    });
+  }
+  $("loadSeed").addEventListener("click", () => {
+    const n = parseInt($("seedInput").value, 10);
+    if (!validSeed(n)) { $("seedInput").value = ""; $("seedInput").placeholder = "1–9999"; $("seedInput").focus(); return; }
+    $("seedInput").value = "";
+    playCard(n);
+  });
+  $("seedInput").addEventListener("keydown", e => { if (e.key === "Enter") $("loadSeed").click(); });
+
+  $("movieTitle").addEventListener("input", e => { S.movie = e.target.value.slice(0, 80); save(); });
+  $("movieTitle").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+
+  function setTwo(on) {
+    if (on === two()) return;
+    if (on) {
+      S.players.push(newPlayer(unusedSeed([S.players[0].seed]), NAMES[1]));
+      S.active = 0; refresh();
+    } else {
+      ask(hasMarks(1), "Go back to one player? " + nameOf(1) + "'s card and marks will be removed.", "Remove player 2", () => {
+        S.players.length = 1; S.active = 0; refresh();
+      });
+      render(); // puts the switch back if they cancel
+    }
+  }
+  $("twoToggle").addEventListener("change", e => setTwo(e.target.checked));
+  $("onePlayerBtn").addEventListener("click", () => setTwo(false));
+
+  // Sharing: a link that opens straight to this card.
+  function shareLink(p) {
+    const u = new URL(location.href);
+    u.search = ""; u.hash = "";
+    u.searchParams.set("card", pad(S.players[p].seed));
+    u.searchParams.set("style", S.mode);
+    return u.toString();
+  }
+  $("shareBtn").addEventListener("click", async () => {
+    const movie = S.movie.trim();
+    const watching = movie ? " during " + movie : "";
+    const link = ARTIFACT ? "" : shareLink(S.active);
+    const cardsText = two()
+      ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
+      : "I'm on card " + pad(S.players[0].seed);
+    const text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + (S.mode === "deep" ? "Deep cuts" : "Classic") + ").";
+    if (navigator.share && !ARTIFACT) {
+      try { await navigator.share({ title: "Mistletoe Movie Bingo", text, url: link }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const full = ARTIFACT ? text + " Open Mistletoe Movie Bingo and enter that card number." : text + " " + link;
+    const btn = $("shareBtn"), label = btn.textContent;
+    try {
+      await navigator.clipboard.writeText(full);
+      btn.textContent = "Link copied";
+      setTimeout(() => { btn.textContent = label; }, 2200);
+    } catch (e) {
+      $("shareText").value = full; $("shareText").hidden = false; $("shareText").select();
+    }
+  });
+
+  // Opening a shared link: ?card=0350&style=deep
+  function readLink() {
+    if (ARTIFACT) return;
+    const q = new URLSearchParams(location.search);
+    const n = parseInt(q.get("card"), 10);
+    const style = MODES[q.get("style")] ? q.get("style") : null;
+    if (!validSeed(n)) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (n === S.players[S.active].seed && (!style || style === S.mode)) return;
+    playCard(n, style);
+  }
+
+  // ---- Appearance ----
+  const THEMES = ["auto", "light", "dark"];
+  const THEME_LABEL = { auto: "Auto", light: "Light", dark: "Dark" };
+  let theme = "auto";
+  try { theme = THEMES.includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : "auto"; } catch (e) {}
+  // "Auto" hands control back to whoever set the theme before this page did (the system,
+  // or the app embedding the page).
+  const hostTheme = document.documentElement.getAttribute("data-theme");
+  function applyTheme() {
+    if (theme === "auto") {
+      if (hostTheme) document.documentElement.setAttribute("data-theme", hostTheme);
+      else document.documentElement.removeAttribute("data-theme");
+    }
+    else document.documentElement.setAttribute("data-theme", theme);
+    $("themeLabel").textContent = THEME_LABEL[theme];
+    $("themeBtn").setAttribute("aria-label", "Appearance: " + THEME_LABEL[theme] + ". Tap to change.");
+    sizeSnow();
+  }
+  $("themeBtn").addEventListener("click", () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    applyTheme();
+  });
+
+  // ---- Keep screen on ----
+  let lock = null, wantLock = false;
+  async function requestLock() {
+    try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); return true; }
+    catch (e) { return false; }
+  }
+  $("wake").addEventListener("click", async () => {
+    const b = $("wake");
+    if (wantLock) { wantLock = false; try { lock && lock.release(); } catch (e) {} b.setAttribute("aria-pressed", "false"); b.textContent = "Keep screen on"; return; }
+    if (!("wakeLock" in navigator) || !(await requestLock())) { b.textContent = "Not available here"; setTimeout(() => { b.textContent = "Keep screen on"; }, 2200); return; }
+    wantLock = true; b.setAttribute("aria-pressed", "true"); b.textContent = "Screen stays on";
+  });
+  document.addEventListener("visibilitychange", () => { if (wantLock && !lock && document.visibilityState === "visible") requestLock(); });
+
+  // ---- Snowfall ----
+  const cv = $("snow"), ctx = cv.getContext("2d");
+  let flakes = [], W = 0, H = 0, snowColor = "#fff";
+  function sizeSnow() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    snowColor = getComputedStyle(document.documentElement).getPropertyValue("--snow").trim() || "#fff";
+  }
+  function flake(top) {
+    return { x: Math.random() * W, y: top ? -10 - Math.random() * H * .5 : Math.random() * H, r: 1 + Math.random() * 2.4, vy: .3 + Math.random() * .7, ph: Math.random() * 6.28, temp: false };
+  }
+  function burst() {
+    if (reduced) return;
+    for (let i = 0; i < 160; i++) { const f = flake(true); f.vy *= 2.2; f.r *= 1.3; f.temp = true; flakes.push(f); }
+  }
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = snowColor;
+    ctx.shadowColor = "rgba(27,43,58,.25)"; ctx.shadowBlur = 2;
+    flakes = flakes.filter(f => {
+      f.y += f.vy; f.ph += .01; f.x += Math.sin(f.ph) * .3;
+      if (f.y > H + 10) { if (f.temp) return false; f.y = -10; f.x = Math.random() * W; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      return true;
+    });
+    requestAnimationFrame(tick);
+  }
+
+  // ---- Start ----
+  if (ARTIFACT) {
+    $("installTip").remove();
+    $("friendsText").textContent = "Everyone plays on their own phone. Send your card number so a friend can play the very same card, or let everyone deal their own and race to the first bingo. The iPhone app and this page deal the same cards.";
+  }
+  sizeSnow();
+  applyTheme();
+  render();
+  readLink();
+  wideQuery.addEventListener("change", render);
+  addEventListener("resize", sizeSnow);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sizeSnow);
+  if (!reduced) {
+    for (let i = 0; i < 45; i++) flakes.push(flake(false));
+    tick();
+  }
+  if (!ARTIFACT && "serviceWorker" in navigator && location.protocol === "https:") {
+    addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
+})();
+</script>
+</body>
+</html>

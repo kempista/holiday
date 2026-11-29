@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- App icon source. Screenshot at 1024x1024 with #light, #dark or #tinted after the file name. -->
+<style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#000}
+svg{display:block}
+.tinted svg{filter:grayscale(1)}
+</style></head>
+<body>
+<svg id="icon" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="var(--bg1)"/>
+      <stop offset="1" stop-color="var(--bg2)"/>
+    </radialGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+    <g id="flake">
+      <g stroke="#fff" stroke-width="5" stroke-linecap="round">
+        <line x1="0" y1="-18" x2="0" y2="18"/>
+        <line x1="-15.6" y1="-9" x2="15.6" y2="9"/>
+        <line x1="-15.6" y1="9" x2="15.6" y2="-9"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g id="snow"></g>
+
+  <!-- stand -->
+  <rect x="482" y="800" width="60" height="58" fill="var(--stand)"/>
+  <rect x="372" y="848" width="280" height="28" rx="14" fill="var(--stand)"/>
+
+  <!-- TV -->
+  <g filter="url(#shadow)">
+    <rect x="132" y="262" width="760" height="552" rx="44" fill="var(--bezel)"/>
+  </g>
+  <rect x="160" y="290" width="704" height="496" rx="22" fill="var(--screen)"/>
+  <g id="board"></g>
+
+  <!-- snow piled on top of the TV -->
+  <path d="M120 284 C120 250 150 240 190 244 C230 226 280 236 312 242 C360 224 420 232 460 240 C510 222 570 230 610 240
+           C660 222 720 232 760 242 C800 228 860 236 904 262 C912 278 904 292 890 290 L860 288 C858 312 840 318 832 300
+           L640 292 C636 318 612 320 608 296 L330 292 C326 310 306 312 302 292 L140 296 C126 296 120 292 120 284 Z" fill="var(--snowcap)"/>
+
+  <!-- string of lights -->
+  <path id="wire" d="M146 232 Q330 290 512 246 Q694 290 878 232" fill="none" stroke="var(--wire)" stroke-width="6"/>
+  <g id="bulbs"></g>
+
+  <!-- holly on the bottom-right corner -->
+  <g transform="translate(892 822) rotate(-18) scale(.92)">
+    <path d="M0 0 C-30 -24 -70 -18 -96 -44 C-86 -18 -98 -6 -84 10 C-60 4 -40 18 0 0 Z" fill="var(--holly)"/>
+    <path d="M0 0 C24 -30 18 -70 44 -96 C18 -86 6 -98 -10 -84 C-4 -60 -18 -40 0 0 Z" fill="var(--holly2)"/>
+    <circle cx="-6" cy="-14" r="17" fill="#D7263D"/>
+    <circle cx="20" cy="4" r="17" fill="#E8394F"/>
+    <circle cx="-22" cy="12" r="17" fill="#C21D33"/>
+    <circle cx="-12" cy="-20" r="5" fill="#fff" opacity=".6"/>
+  </g>
+</svg>
+
+<script>
+const mode = location.hash.slice(1) || 'light';
+document.body.className = mode;
+const dark = mode !== 'light';
+const greyBoard = mode === 'dark';
+const vars = {
+  '--bg1': dark ? '#163A2C' : '#2A8A62',
+  '--bg2': dark ? '#04100B' : '#0E3B2B',
+  '--bezel': '#1C1A26',
+  '--stand': dark ? '#15131D' : '#1C1A26',
+  '--screen': greyBoard ? '#3B4452' : '#FFFDF7',
+  '--snowcap': dark ? '#E4ECF4' : '#FFFFFF',
+  '--wire': '#0F2A1F',
+  '--holly': '#1F7A4A',
+  '--holly2': '#2E9A5F',
+};
+const svg = document.getElementById('icon');
+for (const [k, v] of Object.entries(vars)) svg.style.setProperty(k, v);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+// snowflakes and dots
+let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const snow = document.getElementById('snow');
+for (let i = 0; i < 46; i++) el('circle', { cx: r() * 1024, cy: r() * 1024, r: 3 + r() * 6, fill: '#fff', opacity: dark ? .35 : .7 }, snow);
+for (const [x, y, sc] of [[90, 120, 1.4], [930, 150, 1.1], [200, 940, 1], [800, 950, 1.2], [70, 620, .9], [960, 560, .8], [512, 110, 1]]) {
+  el('use', { href: '#flake', transform: `translate(${x} ${y}) scale(${sc})`, opacity: dark ? .45 : .85 }, snow);
+}
+
+// bingo card on the screen
+const board = document.getElementById('board');
+const letters = ['B', 'I', 'N', 'G', 'O'];
+const cols = 5, cw = 108, ch = 62, gap = 10;
+const gridW = cols * cw + (cols - 1) * gap, x0 = 512 - gridW / 2, y0 = 412;
+const letterColors = ['#D7263D', greyBoard ? '#62BC95' : '#1F7A4A'];
+letters.forEach((L, i) => {
+  const t = el('text', { x: x0 + i * (cw + gap) + cw / 2, y: 394, 'text-anchor': 'middle', 'font-family': 'Arial Rounded MT Bold, Helvetica Neue, Arial, sans-serif', 'font-weight': 900, 'font-size': 68, fill: letterColors[i % 2] }, board);
+  t.textContent = L;
+});
+const win = [0, 6, 12, 18, 24], on = [3, 9, 15, 21, 7];
+for (let i = 0; i < 25; i++) {
+  const c = i % 5, row = Math.floor(i / 5);
+  const x = x0 + c * (cw + gap), y = y0 + row * (ch + gap);
+  const isWin = win.includes(i), isOn = on.includes(i);
+  const fill = isWin ? (greyBoard ? '#6B5A2A' : '#FFE8A8') : (greyBoard ? '#525C6B' : '#E6EEF2');
+  el('rect', { x, y, width: cw, height: ch, rx: 12, fill }, board);
+  const cx = x + cw / 2, cy = y + ch / 2;
+  if (i === 12) {
+    // free square: a gold star
+    const pts = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 12 : 28; pts.push(`${cx + rr * Math.cos(a)},${cy + rr * Math.sin(a)}`); }
+    el('polygon', { points: pts.join(' '), fill: '#E0A520' }, board);
+  } else if (isWin || isOn) {
+    el('circle', { cx, cy, r: 22, fill: 'none', stroke: isWin ? '#E0A520' : '#D7263D', 'stroke-width': 9 }, board);
+  }
+}
+
+// light bulbs along the wire
+const wire = document.getElementById('wire'), len = wire.getTotalLength();
+const bulbs = document.getElementById('bulbs');
+const colors = ['#FF4D5E', '#FFD45C', '#4CD38A', '#5CB8FF'];
+const n = 11;
+for (let i = 0; i < n; i++) {
+  const p = wire.getPointAtLength(len * (i + 0.5) / n);
+  const p2 = wire.getPointAtLength(Math.min(len, len * (i + 0.5) / n + 2));
+  const ang = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI;
+  const col = colors[i % colors.length];
+  const g = el('g', { transform: `translate(${p.x} ${p.y}) rotate(${ang})` }, bulbs);
+  el('ellipse', { cx: 0, cy: 30, rx: 22, ry: 30, fill: col, filter: 'url(#glow)', opacity: .8 }, g);
+  el('rect', { x: -9, y: -2, width: 18, height: 14, rx: 3, fill: '#2B3A33' }, g);
+  el('ellipse', { cx: 0, cy: 30, rx: 14, ry: 20, fill: col }, g);
+  el('ellipse', { cx: -4, cy: 22, rx: 4, ry: 7, fill: '#fff', opacity: .55 }, g);
+}
+</script>
+</body></html>
