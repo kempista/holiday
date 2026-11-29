@@ -97,7 +97,7 @@ enum Squares {
         "Tearful memory of a loved one"
     ]
 
-    /// Rarer moments that still only happen in these romances. Plain squares, no star.
+    /// Rarer moments that still only happen in these romances.
     static let smallTownMore: [String] = [
         "Someone named Holly, Noel, Nick, Carol or Joy",
         "Secret prince or royal",
@@ -198,7 +198,7 @@ enum Squares {
         "Picking out a tree at a tree lot"
     ]
 
-    /// Nods to famous holiday movies, shown with a small TV icon.
+    /// Nods to famous holiday movies. Plain squares, dealt with the everyday list.
     static let movieNods: [String] = [
         "Someone insists Die Hard is a Christmas movie",
         "A “Yippee-ki-yay” or other Die Hard nod",
@@ -226,7 +226,7 @@ enum Squares {
         "“White Christmas” plays or gets sung"
     ]
 
-    /// Rarer moments that can still happen in any holiday movie, shown with a star.
+    /// Rarer moments that can still happen in any holiday movie.
     static let bigScreenRare: [String] = [
         "Tree tied to a car roof",
         "Wish, time loop or Christmas magic",

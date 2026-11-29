@@ -10,6 +10,11 @@ final class GameStore {
     private(set) var cells: [[BingoCell]]
     /// Set when a move completes a new line; the view shows it and then clears it.
     var celebration: Celebration?
+    /// Set to a player's index when they find their card's hidden Christmas Miracle square.
+    var miracleOffer: Int?
+    /// Bingo count just before each player marked their hidden square, so a line it made is
+    /// celebrated once the free pick is chosen.
+    @ObservationIgnored private var linesBeforeMiracle: [Int: Int] = [:]
 
     @ObservationIgnored private let defaults: UserDefaults
     static let storageKey = "mistletoe-bingo-v11"
@@ -48,10 +53,29 @@ final class GameStore {
         let p = player ?? session.activePlayer
         guard session.players.indices.contains(p) else { return }
         let linesBefore = session.players[p].game.winningLines.count
+        let pendingBefore = session.players[p].game.miraclePending
         guard session.players[p].game.toggle(index) else { return }
+        let game = session.players[p].game
         save()
-        if session.players[p].game.winningLines.count > linesBefore {
+        if !pendingBefore && game.miraclePending && index == game.miracleTrigger {
+            // The player picks right away; any line this made is celebrated after the pick.
+            linesBeforeMiracle[p] = linesBefore
+            if isTwoPlayer { session.activePlayer = p; save() }
+            miracleOffer = p
+        } else if game.winningLines.count > linesBefore {
             celebration = Celebration.forPlayer(p, in: session)
+        }
+    }
+
+    /// Marks an open square for free with the player's Christmas Miracle.
+    func useMiracle(on index: Int, player: Int) {
+        guard session.players.indices.contains(player) else { return }
+        let linesBefore = linesBeforeMiracle.removeValue(forKey: player) ?? session.players[player].game.winningLines.count
+        guard session.players[player].game.useMiracle(on: index) else { return }
+        miracleOffer = nil
+        save()
+        if session.players[player].game.winningLines.count > linesBefore {
+            celebration = Celebration.forPlayer(player, in: session)
         }
     }
 
@@ -87,6 +111,8 @@ final class GameStore {
         }
         refreshCells()
         celebration = nil
+        miracleOffer = nil
+        linesBeforeMiracle = [:]
         save()
     }
 
@@ -134,6 +160,8 @@ final class GameStore {
     private func finishSwitch() {
         refreshCells()
         celebration = nil
+        miracleOffer = nil
+        linesBeforeMiracle = [:]
         save()
     }
 

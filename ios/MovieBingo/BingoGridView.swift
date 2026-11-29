@@ -20,6 +20,7 @@ struct BingoGridView: View {
     var body: some View {
         let game = store.game(for: player)
         let winners = game.winningSquares
+        let picking = game.miraclePending
         let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: 5)
 
         VStack(spacing: 4) {
@@ -39,6 +40,9 @@ struct BingoGridView: View {
                         cell: cell,
                         isMarked: game.marked[index],
                         isWinner: winners.contains(index),
+                        isMiracle: game.miracle == index,
+                        isPickable: picking && !game.marked[index],
+                        isDimmed: picking && game.marked[index],
                         labelSize: labelSize
                     ) {
                         onSelect(index)
@@ -55,6 +59,11 @@ struct SquareView: View {
     let cell: BingoCell
     let isMarked: Bool
     let isWinner: Bool
+    /// The free square picked with the card's Christmas Miracle, shown in blue.
+    var isMiracle = false
+    /// While a Christmas Miracle is being used, open squares are outlined and marked ones dimmed.
+    var isPickable = false
+    var isDimmed = false
     let labelSize: CGFloat
     let action: () -> Void
 
@@ -68,10 +77,16 @@ struct SquareView: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .stroke(strokeColor, lineWidth: isMarked ? 1.5 : 1)
 
+                if isPickable {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Theme.miracle, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .padding(4)
+                }
+
                 if isMarked {
                     Circle()
-                        .stroke(isWinner ? Theme.gold : Theme.berry, lineWidth: 3)
-                        .opacity(isWinner ? 0.9 : 0.55)
+                        .stroke(isMiracle ? Theme.miracle : (isWinner ? Theme.gold : Theme.berry), lineWidth: 3)
+                        .opacity(isMiracle ? 0.85 : (isWinner ? 0.9 : 0.55))
                         .padding(6)
                         .rotationEffect(.degrees(-12))
                         .transition(reduceMotion ? .opacity : .scale(scale: 1.4).combined(with: .opacity))
@@ -79,33 +94,18 @@ struct SquareView: View {
 
                 label
                     .padding(.horizontal, 3)
-                    .padding(.top, cell.isMovieNod || cell.isRare ? 11 : 4)
+                    .padding(.top, 4)
                     .padding(.bottom, 4)
-            }
-            .overlay(alignment: .topLeading) {
-                if cell.isMovieNod {
-                    Image(systemName: "tv")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(Theme.pine)
-                        .padding(4)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if cell.isRare {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 8))
-                        .foregroundStyle(Theme.gold)
-                        .padding(4)
-                }
             }
             .aspectRatio(1 / 1.08, contentMode: .fit)
             .contentShape(Rectangle())
+            .opacity(isDimmed ? 0.55 : 1)
         }
         .buttonStyle(SquarePressStyle())
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isMarked)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isMarked ? .isSelected : [])
-        .accessibilityHint("Double-tap to open it larger")
+        .accessibilityHint(isPickable ? "Double-tap to mark it free with your Christmas Miracle" : "Double-tap to open it larger")
     }
 
     @ViewBuilder
@@ -133,6 +133,7 @@ struct SquareView: View {
     }
 
     private var fillColor: Color {
+        if isMiracle { return Theme.miracleSoft }
         if isWinner { return Theme.goldSoft }
         if isMarked { return Theme.berrySoft }
         return Theme.paper
@@ -140,14 +141,14 @@ struct SquareView: View {
 
     private var strokeColor: Color {
         if isWinner { return Theme.gold }
+        if isMiracle { return Theme.miracle }
         if isMarked { return Theme.berry }
         return Theme.line
     }
 
     private var accessibilityText: String {
         var text = cell.isFree ? "Free square: \(cell.text)" : cell.text
-        if cell.isRare { text += ", rare" }
-        if cell.isMovieNod { text += ", holiday classic" }
+        if isMiracle { text += ", Christmas Miracle free square" }
         if isWinner { text += ", part of a bingo" }
         return text
     }

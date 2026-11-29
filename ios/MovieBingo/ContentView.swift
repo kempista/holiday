@@ -46,6 +46,16 @@ struct ContentView: View {
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
                     .zIndex(2)
                 }
+
+                if let player = store.miracleOffer, store.celebration == nil {
+                    MiracleOfferView(
+                        playerName: store.isTwoPlayer ? store.name(for: player) : nil,
+                        onPick: { withAnimation(.easeOut(duration: 0.2)) { store.miracleOffer = nil } }
+                    )
+                    .padding(.leading, split.map { $0.leading + $0.gap } ?? 0)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
+                    .zIndex(3)
+                }
             }
             .animation(reduceMotion ? nil : .smooth, value: split)
         }
@@ -60,6 +70,10 @@ struct ContentView: View {
         .onChange(of: store.celebration) { _, newValue in
             if newValue != nil { burstDate = .now }
         }
+        .onChange(of: store.miracleOffer) { _, newValue in
+            if newValue != nil { burstDate = .now }
+        }
+        .sensoryFeedback(.success, trigger: store.miracleOffer) { _, new in new != nil }
         .onChange(of: keepScreenOn) { _, on in
             UIApplication.shared.isIdleTimerDisabled = on
         }
@@ -568,22 +582,22 @@ struct CardView: View {
                 .accessibilityElement(children: .contain)
             }
 
+            if game.miraclePending {
+                MiracleBar()
+            }
+
             BingoGridView(player: player) { index in
-                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { zoomed = index }
+                if game.miraclePending {
+                    store.useMiracle(on: index, player: player)
+                } else {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { zoomed = index }
+                }
             }
 
             HStack(spacing: 10) {
                 Text("\(game.markedCount) of 25 · \(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
                     .monospacedDigit()
                 Spacer(minLength: 4)
-                if game.mode == .deep {
-                    HStack(spacing: 3) {
-                        Image(systemName: "star.fill").foregroundStyle(Theme.gold)
-                        Text("rare")
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Star means a rare moment")
-                }
                 Text("CARD \(game.cardNumberText)")
                     .font(.system(.footnote, design: .monospaced, weight: .medium))
                     .accessibilityLabel("Card number \(game.seed)")
@@ -617,6 +631,8 @@ struct CardView: View {
                     cell: store.cells(for: player)[index],
                     isMarked: game.marked[index],
                     isWinner: game.winningSquares.contains(index),
+                    isMiracle: game.miracle == index,
+                    foundMiracle: game.marked[index] && game.miracleTrigger == index,
                     onToggle: {
                         close()
                         store.toggle(index, player: player)

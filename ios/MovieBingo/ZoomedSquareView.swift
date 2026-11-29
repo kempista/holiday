@@ -6,6 +6,8 @@ struct ZoomedSquareView: View {
     let cell: BingoCell
     let isMarked: Bool
     let isWinner: Bool
+    var isMiracle = false
+    var foundMiracle = false
     let onToggle: () -> Void
     let onClose: () -> Void
 
@@ -36,7 +38,7 @@ struct ZoomedSquareView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 8) {
-                if !cell.isFree {
+                if !cell.isFree && !isMiracle {
                     Button(action: onToggle) {
                         Text(isMarked ? "Unmark" : "Mark it")
                             .frame(maxWidth: .infinity, minHeight: 52)
@@ -44,7 +46,7 @@ struct ZoomedSquareView: View {
                     .buttonStyle(PillButtonStyle(filled: !isMarked))
                 }
                 Button(action: onClose) {
-                    Text(cell.isFree ? "Close (always marked)" : "Close")
+                    Text(cell.isFree ? "Close (always marked)" : (isMiracle ? "Close (locked in)" : "Close"))
                         .frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(PillButtonStyle(filled: false))
@@ -54,11 +56,11 @@ struct ZoomedSquareView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(isWinner ? Theme.goldSoft : (isMarked ? Theme.berrySoft : Theme.paper))
+                .fill(isMiracle ? Theme.miracleSoft : (isWinner ? Theme.goldSoft : (isMarked ? Theme.berrySoft : Theme.paper)))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(isWinner ? Theme.gold : (isMarked ? Theme.berry : Theme.line), lineWidth: 2)
+                .stroke(isWinner ? Theme.gold : (isMiracle ? Theme.miracle : (isMarked ? Theme.berry : Theme.line)), lineWidth: 2)
         )
         .overlay(alignment: .top) {
             CandyStripe()
@@ -76,12 +78,15 @@ struct ZoomedSquareView: View {
     @ViewBuilder
     private var tags: some View {
         HStack(spacing: 6) {
-            if cell.isRare { tag("Rare moment", symbol: "star.fill", tint: Theme.gold) }
-            if cell.isMovieNod { tag("Holiday classic", symbol: "tv", tint: Theme.pine) }
             if cell.isFree { tag("Free square", symbol: nil, tint: Theme.berry) }
+            if isMiracle {
+                statusTag("Christmas Miracle", fill: Theme.miracle, text: .white)
+                tag("Can't be changed", symbol: "lock.fill", tint: Theme.miracle)
+            }
+            if foundMiracle { tag("Found the hidden miracle", symbol: "sparkles", tint: Theme.miracle) }
             if isWinner {
                 statusTag("Part of a bingo", fill: Theme.gold, text: Theme.ink)
-            } else if isMarked && !cell.isFree {
+            } else if isMarked && !cell.isFree && !isMiracle {
                 statusTag("Marked", fill: Theme.berry, text: .white)
             }
         }

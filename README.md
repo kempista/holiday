@@ -21,8 +21,9 @@ The `index.html` at the top of the repository only forwards to `docs/`, in case 
 ## How to play
 
 - Tap a square when it happens. Rows, columns and diagonals score; the center is free.
-- **Small Town** cards are for a cozy made-for-TV Christmas romance. **Big Screen** cards are for any holiday movie, from Elf to Die Hard, with nods to famous films (TV icon) and rarer moments (★).
+- **Small Town** cards are for a cozy made-for-TV Christmas romance. **Big Screen** cards are for any holiday movie, from Elf to Die Hard, with nods to famous films like Die Hard and Elf and some rarer moments.
 - **Share my card** sends a link that opens straight to your card. Or type a friend's card number.
+- **Christmas Miracle:** every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. That square turns blue, counts toward a bingo, and can't be changed.
 - **Two players on this device** is optional, for when you're sharing one phone or tablet.
 - Marks, the movie title and the Light / Dark / Auto setting are saved in the browser.
 

@@ -32,14 +32,14 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic:
             [
-                DealTier(idPrefix: "t", count: 18, cells: Squares.smallTown.map { ($0, false, false) }),
-                DealTier(idPrefix: "u", count: 6, cells: Squares.smallTownMore.map { ($0, false, false) }),
+                DealTier(idPrefix: "t", count: 18, cells: Squares.smallTown.map { ($0, false) }),
+                DealTier(idPrefix: "u", count: 6, cells: Squares.smallTownMore.map { ($0, false) }),
             ]
         case .deep:
             [
                 DealTier(idPrefix: "b", count: 12,
-                         cells: Squares.bigScreen.map { ($0, false, false) } + Squares.movieNods.map { ($0, false, true) }),
-                DealTier(idPrefix: "r", count: 12, cells: Squares.bigScreenRare.map { ($0, true, false) }),
+                         cells: Squares.bigScreen.map { ($0, false) } + Squares.movieNods.map { ($0, false) }),
+                DealTier(idPrefix: "r", count: 12, cells: Squares.bigScreenRare.map { ($0, true) }),
             ]
         }
     }
@@ -48,11 +48,11 @@ enum CardMode: String, Codable, CaseIterable, Identifiable, Sendable {
     var salt: UInt32 { self == .classic ? 1 : 2 }
 }
 
-/// One group of squares a card is dealt from: (text, isRare, isMovieNod) for each.
+/// One group of squares a card is dealt from: (text, isRare) for each.
 struct DealTier: Sendable {
     let idPrefix: String
     let count: Int
-    let cells: [(String, Bool, Bool)]
+    let cells: [(String, Bool)]
 }
 
 /// One square on a card.
@@ -62,8 +62,6 @@ struct BingoCell: Equatable, Identifiable, Sendable {
     let text: String
     let isRare: Bool
     let isFree: Bool
-    /// A nod to a famous holiday movie, shown with a small TV icon.
-    var isMovieNod = false
 }
 
 /// The Mulberry32 generator, written to give exactly the same numbers as the
@@ -109,12 +107,21 @@ enum BingoDeck {
     }
 
     /// Deals the 25 squares for a card number and style. The free square is always in the center.
+    /// The hidden Christmas Miracle square: one of the 24 non-free squares, picked from the card
+    /// number and style with its own random numbers so dealing is unaffected. Matches
+    /// miracleTrigger in docs/index.html.
+    static func miracleTrigger(seed: Int, mode: CardMode) -> Int {
+        var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt &+ 977)
+        let k = Int((rng.next() * 24).rounded(.down))
+        return k < freeIndex ? k : k + 1
+    }
+
     static func deal(seed: Int, mode: CardMode) -> [BingoCell] {
         var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt)
         var picked: [BingoCell] = []
         for tier in mode.tiers {
             let cells = tier.cells.enumerated().map { offset, cell in
-                BingoCell(id: "\(tier.idPrefix)\(offset)", text: cell.0, isRare: cell.1, isFree: false, isMovieNod: cell.2)
+                BingoCell(id: "\(tier.idPrefix)\(offset)", text: cell.0, isRare: cell.1, isFree: false)
             }
             picked += shuffled(cells, using: &rng).prefix(tier.count)
         }
@@ -130,6 +137,8 @@ struct BingoGame: Codable, Equatable, Sendable {
     var mode: CardMode
     var marked: [Bool]
     var movie: String
+    /// The square picked with this card's Christmas Miracle, shown in blue. Nil until it is used.
+    var miracle: Int? = nil
 
     static func fresh(seed: Int, mode: CardMode, movie: String = "") -> BingoGame {
         var marked = Array(repeating: false, count: 25)
@@ -144,7 +153,15 @@ struct BingoGame: Codable, Equatable, Sendable {
     /// False when a saved game is damaged and should be replaced.
     var isValid: Bool {
         marked.count == 25 && BingoDeck.cardNumbers.contains(seed)
+            && (miracle.map { (0..<25).contains($0) && $0 != BingoDeck.freeIndex } ?? true)
     }
+
+    /// The hidden square that unlocks this card's Christmas Miracle.
+    var miracleTrigger: Int { BingoDeck.miracleTrigger(seed: seed, mode: mode) }
+
+    /// True when the hidden square is marked but the free pick hasn't been made yet. The player
+    /// must pick before anything else on the card. False if no open square is left to pick.
+    var miraclePending: Bool { miracle == nil && marked[miracleTrigger] && marked.contains(false) }
 
     var cells: [BingoCell] { BingoDeck.deal(seed: seed, mode: mode) }
 
@@ -165,11 +182,22 @@ struct BingoGame: Codable, Equatable, Sendable {
 
     var isBlackout: Bool { marked.allSatisfy { $0 } }
 
-    /// Marks or unmarks a square. The free square can't be changed; returns false for it.
+    /// Marks or unmarks a square. The free square and the Christmas Miracle square are locked;
+    /// returns false for them.
     @discardableResult
     mutating func toggle(_ index: Int) -> Bool {
-        guard marked.indices.contains(index), index != BingoDeck.freeIndex else { return false }
+        guard marked.indices.contains(index), index != BingoDeck.freeIndex, index != miracle else { return false }
         marked[index].toggle()
+        return true
+    }
+
+    /// Uses the Christmas Miracle to mark an open square for free. The pick is permanent.
+    /// Returns false if the miracle isn't available or the square is already marked.
+    @discardableResult
+    mutating func useMiracle(on index: Int) -> Bool {
+        guard miraclePending, marked.indices.contains(index), !marked[index] else { return false }
+        marked[index] = true
+        miracle = index
         return true
     }
 }

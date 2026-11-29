@@ -59,7 +59,7 @@ final class DeckTests: XCTestCase {
         let pool = Set(Squares.smallTown + Squares.smallTownMore + [Squares.smallTownFree])
         for seed in 1...200 {
             let cells = BingoDeck.deal(seed: seed, mode: .classic)
-            XCTAssertFalse(cells.contains { $0.isRare || $0.isMovieNod })
+            XCTAssertFalse(cells.contains(where: \.isRare))
             XCTAssertTrue(cells.allSatisfy { pool.contains($0.text) })
             XCTAssertEqual(cells.filter { Squares.smallTown.contains($0.text) }.count, 18)
         }
@@ -67,18 +67,15 @@ final class DeckTests: XCTestCase {
 
     func testBigScreenCardsAreForAnyHolidayMovie() {
         let pool = Set(Squares.bigScreen + Squares.movieNods + Squares.bigScreenRare + [Squares.bigScreenFree])
-        var sawNod = false
+        var sawClassic = false
         for seed in 1...200 {
             let cells = BingoDeck.deal(seed: seed, mode: .deep)
             XCTAssertTrue(cells.allSatisfy { pool.contains($0.text) })
             XCTAssertEqual(cells.filter(\.isRare).count, 12)
-            XCTAssertFalse(cells.contains { $0.isRare && $0.isMovieNod })
-            for cell in cells where cell.isMovieNod {
-                sawNod = true
-                XCTAssertTrue(Squares.movieNods.contains(cell.text))
-            }
+            XCTAssertFalse(cells.contains { $0.isRare && Squares.movieNods.contains($0.text) })
+            if cells.contains(where: { Squares.movieNods.contains($0.text) }) { sawClassic = true }
         }
-        XCTAssertTrue(sawNod)
+        XCTAssertTrue(sawClassic)
     }
 
     func testTwelveWinningLines() {
@@ -351,5 +348,134 @@ final class SplitLayoutTests: XCTestCase {
     func testWideScreenWithoutFoldSplitsInHalf() {
         let split = SplitColumns.make(size: CGSize(width: 1024, height: 768), fold: nil)
         XCTAssertEqual(split, SplitColumns(leading: 512, gap: 0, trailing: 512))
+    }
+}
+
+
+final class MiracleTests: XCTestCase {
+    // Expected positions come from miracleTrigger in docs/index.html.
+    func testHiddenSquareMatchesWebVersion() {
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 1225, mode: .classic), 19)
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 42, mode: .deep), 10)
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 9999, mode: .classic), 7)
+        XCTAssertEqual(BingoDeck.miracleTrigger(seed: 1, mode: .deep), 14)
+    }
+
+    func testHiddenSquareIsNeverTheFreeSquare() {
+        for mode in CardMode.allCases {
+            for seed in 1...2000 {
+                let t = BingoDeck.miracleTrigger(seed: seed, mode: mode)
+                XCTAssertTrue((0..<25).contains(t))
+                XCTAssertNotEqual(t, BingoDeck.freeIndex)
+            }
+        }
+    }
+
+    func testMarkingTheHiddenSquareUnlocksOneFreePick() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        let trigger = game.miracleTrigger
+        XCTAssertFalse(game.miraclePending)
+        game.toggle(trigger)
+        XCTAssertTrue(game.miraclePending)
+
+        let pick = trigger == 0 ? 1 : 0
+        XCTAssertFalse(game.useMiracle(on: trigger))   // already marked
+        XCTAssertTrue(game.useMiracle(on: pick))
+        XCTAssertEqual(game.miracle, pick)
+        XCTAssertTrue(game.marked[pick])
+        XCTAssertFalse(game.miraclePending)
+        XCTAssertFalse(game.useMiracle(on: 24))        // only one free pick
+    }
+
+    func testThePickIsPermanent() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        let trigger = game.miracleTrigger
+        let pick = trigger == 0 ? 1 : 0
+        game.toggle(trigger)
+        game.useMiracle(on: pick)
+
+        XCTAssertFalse(game.toggle(pick))          // the blue square can't be unmarked
+        XCTAssertTrue(game.marked[pick])
+
+        game.toggle(trigger)                         // unmarking the hidden square keeps the pick
+        XCTAssertEqual(game.miracle, pick)
+        XCTAssertTrue(game.marked[pick])
+        game.toggle(trigger)                         // and marking it again doesn't give another
+        XCTAssertFalse(game.miraclePending)
+    }
+
+    func testNoPickWhenEverySquareIsMarked() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        for i in 0..<25 where i != BingoDeck.freeIndex { game.toggle(i) }
+        XCTAssertTrue(game.isBlackout)
+        XCTAssertFalse(game.miraclePending)
+    }
+
+    func testBlueSquareCountsTowardBingo() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)   // hidden square is 19 (row 4)
+        let trigger = game.miracleTrigger
+        let row = BingoDeck.lines.first { $0.contains(trigger) && $0 == $0.sorted() && $0.last! - $0.first! == 4 }!
+        game.toggle(trigger)
+        let others = row.filter { $0 != trigger && $0 != BingoDeck.freeIndex }
+        game.useMiracle(on: others[0])
+        for i in others.dropFirst() { game.toggle(i) }
+        XCTAssertTrue(game.winningLines.contains(row))
+    }
+
+    func testOldSavesWithoutAMiracleStillLoad() throws {
+        let json = #"{"seed":77,"mode":"deep","marked":[false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false],"movie":""}"#
+        let game = try JSONDecoder().decode(BingoGame.self, from: Data(json.utf8))
+        XCTAssertNil(game.miracle)
+        XCTAssertTrue(game.isValid)
+    }
+}
+
+@MainActor
+final class MiracleStoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "MovieBingoMiracleTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testFindingTheHiddenSquareOffersTheMiracle() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)
+        let trigger = store.game.miracleTrigger
+        store.toggle(trigger)
+        XCTAssertEqual(store.miracleOffer, 0)
+
+        XCTAssertTrue(store.game.miraclePending)
+        let pick = trigger == 0 ? 1 : 0
+        store.useMiracle(on: pick, player: 0)
+        XCTAssertNil(store.miracleOffer)
+        XCTAssertEqual(store.game.miracle, pick)
+        XCTAssertFalse(store.game.miraclePending)
+
+        let relaunched = GameStore(defaults: defaults)
+        XCTAssertEqual(relaunched.game.miracle, pick)
+    }
+
+    func testALineMadeByTheHiddenSquareIsCelebratedAfterThePick() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)                 // hidden square is 19, at the end of row 15...19
+        for i in [15, 16, 17, 18] { store.toggle(i) }
+        store.celebration = nil
+        store.toggle(19)
+        XCTAssertEqual(store.miracleOffer, 0)        // the pick comes first
+        XCTAssertNil(store.celebration)
+        store.useMiracle(on: 0, player: 0)
+        XCTAssertEqual(store.celebration?.title, "Bingo!")
+    }
+
+    func testNewCardClearsTheMiracle() {
+        let store = GameStore(defaults: defaults)
+        store.toggle(store.game.miracleTrigger)
+        store.newCard()
+        XCTAssertNil(store.miracleOffer)
+        XCTAssertNil(store.game.miracle)
+        XCTAssertFalse(store.game.miraclePending)
     }
 }

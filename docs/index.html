@@ -35,6 +35,8 @@
   --berry-soft: #F6DCE1;
   --gold: #D9A532;
   --gold-soft: #FBEFCF;
+  --miracle: #2C6BD1;
+  --miracle-soft: #DCE8FB;
   --p1: #B3213A;
   --p2: #1E6E8C;
   --snow: rgba(255,255,255,.95);
@@ -47,7 +49,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0E1824; --paper: #162434; --ink: #E7EEF3; --muted: #95A8B7; --line: #2A3E52;
-    --pine: #62BC95; --berry: #E85A72; --berry-soft: #43202B; --gold: #F0C766; --gold-soft: #3D3320;
+    --pine: #62BC95; --berry: #E85A72; --berry-soft: #43202B; --gold: #F0C766; --gold-soft: #3D3320; --miracle: #6EA8FF; --miracle-soft: #1C2D4B;
     --p1: #C93A54; --p2: #2A86A8;
     --snow: rgba(230,240,250,.7); --shadow: 0 10px 30px -12px rgba(0,0,0,.6);
     color-scheme: dark;
@@ -55,7 +57,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0E1824; --paper: #162434; --ink: #E7EEF3; --muted: #95A8B7; --line: #2A3E52;
-  --pine: #62BC95; --berry: #E85A72; --berry-soft: #43202B; --gold: #F0C766; --gold-soft: #3D3320;
+  --pine: #62BC95; --berry: #E85A72; --berry-soft: #43202B; --gold: #F0C766; --gold-soft: #3D3320; --miracle: #6EA8FF; --miracle-soft: #1C2D4B;
   --p1: #C93A54; --p2: #2A86A8;
   --snow: rgba(230,240,250,.7); --shadow: 0 10px 30px -12px rgba(0,0,0,.6);
   color-scheme: dark;
@@ -183,13 +185,6 @@ h1 {
 .sq:hover { border-color: var(--pine); }
 .sq:active { transform: scale(.97); }
 .sq .txt { position: relative; z-index: 2; }
-.sq.nod, .sq.rare { padding-top: 13px; }
-.sq .nodicon, .swatch.nod::before {
-  content: ""; position: absolute; top: 3px; left: 4px; width: 10px; height: 10px; background: var(--pine); z-index: 2;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 3l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.swatch.nod::before { width: 13px; height: 13px; top: 3px; left: 3px; }
-.sq.rare::before { content: "★"; position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--gold); z-index: 2; }
 .sq.on { background: var(--berry-soft); border-color: var(--berry); }
 .sq.on::after {
   content: ""; position: absolute; z-index: 1; width: 78%; aspect-ratio: 1; border-radius: 50%;
@@ -203,7 +198,6 @@ h1 {
 
 .status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin-top: 6px; padding: 0 2px; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .status strong { color: var(--ink); }
-.status .star { color: var(--gold); }
 .status .num { font-family: var(--f-mono); letter-spacing: .04em; }
 
 .twobar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -232,6 +226,25 @@ h1 {
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: var(--berry); color: #fff; border-color: var(--berry); }
 .btn.green { background: var(--pine); color: var(--paper); border-color: var(--pine); }
+.btn.blue { background: var(--miracle); color: #fff; border-color: var(--miracle); }
+
+/* Christmas Miracle: one hidden square per card grants a free pick, shown in blue. */
+.sq.miracle { background: var(--miracle-soft); border-color: var(--miracle); }
+.sq.miracle::after { border-color: var(--miracle); opacity: .85; }
+.sq.miracle.win { border-color: var(--gold); border-width: 2px; }
+.card.picking .sq.pickable { outline: 2px dashed var(--miracle); outline-offset: -5px; }
+.card.picking .sq:not(.pickable) { opacity: .55; }
+.miraclebar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  background: var(--miracle-soft); border: 1px solid var(--miracle); border-radius: 12px; padding: 8px 12px;
+  font-size: .9rem; color: var(--ink);
+}
+.miraclebar b { color: var(--miracle); }
+.miraclebar .btn { min-height: 40px; padding: 6px 12px; }
+.swatch.miracle { background: var(--miracle-soft); border-color: var(--miracle); }
+.swatch.miracle::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 3px solid var(--miracle); opacity: .85; transform: rotate(-12deg); }
+.zoom.miracle { background: var(--miracle-soft); border-color: var(--miracle); }
+.tag.status.blue { background: var(--miracle); color: #fff; border-color: var(--miracle); }
 .btn[aria-pressed="true"] { background: var(--pine); color: var(--paper); border-color: var(--pine); }
 :is(.btn, .seg button, .iconbtn, .score, .linkbtn, .sq, input, .switch input):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
@@ -285,7 +298,6 @@ h1 {
   position: relative; width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper);
   display: grid; place-items: center; font: 700 10px var(--f-body); color: var(--ink); flex: none;
 }
-.swatch.rare::before { content: "★"; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--gold); }
 .swatch.on { background: var(--berry-soft); border-color: var(--berry); }
 .swatch.on::after, .swatch.win::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 3px solid var(--berry); opacity: .6; transform: rotate(-12deg); }
 .swatch.win { background: var(--gold-soft); border-color: var(--gold); }
@@ -315,7 +327,6 @@ footer a { color: inherit; }
 }
 .zoomtags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
 .tag { display: inline-flex; align-items: center; gap: 5px; font: 700 .78rem var(--f-body); letter-spacing: .02em; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
-.tag .star { color: var(--gold); }
 .tag.status { background: var(--berry); color: #fff; border-color: var(--berry); }
 .tag.status.gold { background: var(--gold); color: var(--ink); border-color: var(--gold); }
 .zoomtext {
@@ -412,22 +423,20 @@ footer a { color: inherit; }
   <section class="key" id="key" aria-labelledby="keyTitle">
     <h2 id="keyTitle">Key</h2>
     <dl>
-      <dt><span class="swatch rare" aria-hidden="true"></span></dt>
-      <dd><b>Star: a rare moment.</b> Something that can happen in any holiday movie, but only some have it. On Big Screen cards.</dd>
-      <dt><span class="swatch nod" aria-hidden="true"></span></dt>
-      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Big Screen cards.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
-      <dd><b>Red circle: marked.</b> You saw it happen. Tap any square to see it larger, then Mark it or Unmark.</dd>
+      <dd><b>Red circle: marked.</b> You saw it happen. Tap any square to see it larger, then tap Mark it. Tap it again to Unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
-      <dd><b>Gold: part of a bingo.</b> Five in a row, a column or a diagonal.</dd>
+      <dd><b>Gold: a bingo.</b> Five marked in a row, a column or a diagonal. Keep going for more lines, or mark every square for a blackout.</dd>
+      <dt><span class="swatch miracle" aria-hidden="true"></span></dt>
+      <dd><b>Blue: a Christmas Miracle.</b> Every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. It turns blue, counts toward a bingo, and can't be changed.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
-      <dd><b>Free square.</b> The center is always marked. On Small Town cards there is always snow on the ground; on Big Screen cards, it's Christmas.</dd>
+      <dd><b>Free square.</b> Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.</dd>
       <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
-      <dd><b>Card number.</b> The same number and style deal the same card on any phone, here or in the app.</dd>
+      <dd><b>Card number.</b> The same number and style deal the same card on any phone. Share yours so a friend can play the very same card.</dd>
     </dl>
     <div class="styles">
-      <p><b>Small Town</b> cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card.</p>
-      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film.</p>
+      <p><b>Small Town</b> cards are for the cozy made-for-TV Christmas romance, from the opening scene at a big-city desk to the kiss in the snow: inheriting the family inn, a red pickup truck, baking Christmas cookies, and a few rarer moments only these movies have, like a secret prince. Expect to fill a card.</p>
+      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: picking out a tree at the lot, a family argument at dinner, nods to famous classics, and rarer moments like green leaves on the trees in December. Nothing on a Big Screen card depends on watching one particular film.</p>
     </div>
   </section>
 
@@ -553,7 +562,7 @@ footer a { color: inherit; }
     "Baking Christmas cookies",
     "Tearful memory of a loved one"
   ];
-  // Rarer moments that still only happen in these romances. Plain squares, no star.
+  // Rarer moments that still only happen in these romances.
   const SMALL_TOWN_MORE = [
     "Someone named Holly, Noel, Nick, Carol or Joy",
     "Secret prince or royal",
@@ -650,7 +659,7 @@ footer a { color: inherit; }
     "Happy tears",
     "Picking out a tree at a tree lot"
   ];
-  // Nods to famous holiday movies, shown with a small TV icon.
+  // Nods to famous holiday movies. Plain squares, like the rest of the everyday list.
   const MOVIES = [
     "Someone insists Die Hard is a Christmas movie",
     "A “Yippee-ki-yay” or other Die Hard nod",
@@ -677,7 +686,7 @@ footer a { color: inherit; }
     "Someone accidentally becomes Santa",
     "“White Christmas” plays or gets sung"
   ];
-  // Rarer moments that can still happen in any holiday movie, shown with a star.
+  // Rarer moments that can still happen in any holiday movie.
   const BIG_SCREEN_RARE = [
     "Tree tied to a car roof",
     "Wish, time loop or Christmas magic",
@@ -743,7 +752,7 @@ footer a { color: inherit; }
     deep: {
       salt: 2, free: "It's Christmas",
       tiers: [
-        { id: "b", count: 12, items: BIG_SCREEN.map(plain).concat(MOVIES.map(t => ({ t, nod: true }))) },
+        { id: "b", count: 12, items: BIG_SCREEN.concat(MOVIES).map(plain) },
         { id: "r", count: 12, items: BIG_SCREEN_RARE.map(t => ({ t, rare: true })) },
       ],
     },
@@ -798,10 +807,21 @@ footer a { color: inherit; }
 
   // ---- Saved session ----
   function freshMarks() { const m = Array(25).fill(false); m[12] = true; return m; }
-  function newPlayer(seed, name) { return { name, seed, marked: freshMarks() }; }
+  function newPlayer(seed, name) { return { name, seed, marked: freshMarks(), miracle: null }; }
+  // A fresh card for a player: no marks and no Christmas Miracle pick.
+  function resetCard(pl) { pl.marked = freshMarks(); pl.miracle = null; }
+
+  // The hidden Christmas Miracle square: one of the 24 non-free squares, chosen by the card
+  // number and style with its own random numbers, so dealing is unaffected. Must match the iOS app.
+  function miracleTrigger(seed, mode) {
+    const r = rng(seed * 7919 + MODES[mode].salt + 977);
+    const k = Math.floor(r() * 24);
+    return k < 12 ? k : k + 1;
+  }
   function valid(s) {
     return s && MODES[s.mode] && Array.isArray(s.players) && s.players.length >= 1 && s.players.length <= 2
-      && s.players.every(p => validSeed(p.seed) && Array.isArray(p.marked) && p.marked.length === 25)
+      && s.players.every(p => validSeed(p.seed) && Array.isArray(p.marked) && p.marked.length === 25
+        && (p.miracle == null || (Number.isInteger(p.miracle) && p.miracle >= 0 && p.miracle < 25 && p.miracle !== 12)))
       && (s.active === 0 || s.active === 1) && s.active < s.players.length;
   }
   function load() {
@@ -839,6 +859,8 @@ footer a { color: inherit; }
     card.dataset.player = p;
     card.setAttribute("aria-label", two() ? nameOf(p) + "'s card" : "Bingo card");
     const wins = winsOf(p), winSet = new Set(wins.flat());
+    const pl = S.players[p], picking = miraclePending(p);
+    if (picking) card.classList.add("picking");
 
     if (two()) {
       const head = document.createElement("div");
@@ -858,6 +880,14 @@ footer a { color: inherit; }
     letters.innerHTML = "<span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>";
     card.append(letters);
 
+    if (picking) {
+      const bar = document.createElement("div");
+      bar.className = "miraclebar";
+      bar.setAttribute("role", "status");
+      bar.innerHTML = "<span><b>Christmas Miracle!</b> Tap any open square to mark it free. Your pick can't be changed.</span>";
+      card.append(bar);
+    }
+
     const grid = document.createElement("div");
     grid.className = "grid";
     cells[p].forEach((c, i) => {
@@ -865,14 +895,16 @@ footer a { color: inherit; }
       const b = document.createElement("button");
       b.type = "button";
       b.id = "sq-" + p + "-" + i;
-      b.className = "sq" + (c.rare ? " rare" : "") + (c.nod ? " nod" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
+      const isMiracle = pl.miracle === i;
+      b.className = "sq" + (c.free ? " free" : "") + (on ? " on" : "") + (isMiracle ? " miracle" : "") + (winSet.has(i) ? " win" : "")
+        + (picking && !on ? " pickable" : "");
       b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (rare)" : "") + (c.nod ? " (holiday classic)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
+      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (isMiracle ? ", Christmas Miracle free square" : "")
+        + (winSet.has(i) ? ", part of a bingo" : "") + (picking && !on ? ". Double-tap to mark it free" : ""));
       const span = document.createElement("span");
       span.className = "txt";
       if (c.free) { span.innerHTML = "<small>Free</small>"; span.append(c.t); } else span.textContent = c.t;
       b.append(span);
-      if (c.nod) { const icon = document.createElement("span"); icon.className = "nodicon"; icon.setAttribute("aria-hidden", "true"); b.append(icon); }
       b.addEventListener("click", () => openZoom(p, i));
       grid.append(b);
     });
@@ -881,7 +913,6 @@ footer a { color: inherit; }
     const st = document.createElement("div");
     st.className = "status";
     st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
-      + (S.mode === "deep" ? '<span><span class="star">★</span> rare</span>' : "")
       + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
     card.append(st);
     return card;
@@ -956,6 +987,7 @@ footer a { color: inherit; }
   // ---- Enlarged square ----
   let zoomed = null;
   function openZoom(p, i) {
+    if (miraclePending(p)) { useMiracle(p, i); return; }
     const card = document.querySelector('.card[data-player="' + p + '"]');
     if (!card) return;
     const r = card.getBoundingClientRect();
@@ -965,13 +997,14 @@ footer a { color: inherit; }
     const z = $("zoom");
     Object.assign(z.style, { left: r.left + "px", width: r.width + "px", top: Math.min(top, innerHeight - 8 - height) + "px", height: height + "px" });
     const c = cells[p][i], on = S.players[p].marked[i], win = new Set(winsOf(p).flat()).has(i);
-    z.className = "zoom" + (on ? " on" : "") + (win ? " win" : "");
+    const pl = S.players[p], isMiracle = pl.miracle === i, isTrigger = on && miracleTrigger(pl.seed, S.mode) === i;
+    z.className = "zoom" + (on ? " on" : "") + (isMiracle ? " miracle" : "") + (win ? " win" : "");
     const tags = [];
-    if (c.rare) tags.push('<span class="tag"><span class="star">★</span> Rare moment</span>');
-    if (c.nod) tags.push('<span class="tag">TV · Holiday classic</span>');
     if (c.free) tags.push('<span class="tag">Free square</span>');
+    if (isMiracle) tags.push('<span class="tag status blue">Christmas Miracle</span><span class="tag">Can\'t be changed</span>');
+    if (isTrigger) tags.push('<span class="tag">Found the hidden miracle</span>');
     if (win) tags.push('<span class="tag status gold">Part of a bingo</span>');
-    else if (on && !c.free) tags.push('<span class="tag status">Marked</span>');
+    else if (on && !c.free && !isMiracle) tags.push('<span class="tag status">Marked</span>');
     $("zoomTags").innerHTML = tags.join("");
     const text = $("zoomText");
     text.textContent = "";
@@ -979,13 +1012,13 @@ footer a { color: inherit; }
     text.append(c.t);
     text.style.fontSize = Math.round(Math.min(48, Math.max(24, r.width / (c.t.length > 40 ? 12 : 10)))) + "px";
     const mark = $("zoomMark");
-    mark.hidden = !!c.free;
+    mark.hidden = !!c.free || isMiracle;
     mark.textContent = on ? "Unmark" : "Mark it";
     mark.className = on ? "btn" : "btn primary";
-    $("zoomClose").textContent = c.free ? "Close (always marked)" : "Close";
+    $("zoomClose").textContent = c.free ? "Close (always marked)" : (isMiracle ? "Close (locked in)" : "Close");
     zoomed = { p, i };
     $("zoomWrap").hidden = false;
-    (c.free ? $("zoomClose") : mark).focus({ preventScroll: true });
+    (mark.hidden ? $("zoomClose") : mark).focus({ preventScroll: true });
   }
   function closeZoom() {
     if (!zoomed) return;
@@ -1014,16 +1047,54 @@ footer a { color: inherit; }
   });
 
   // ---- Moves ----
+  // A player whose hidden square is marked but who hasn't picked yet must pick before anything else
+  // happens on their card. The pick is permanent.
+  function miraclePending(p) {
+    const pl = S.players[p];
+    return pl.miracle == null && pl.marked[miracleTrigger(pl.seed, S.mode)] && pl.marked.some(m => !m);
+  }
+  const miracleBase = {};   // bingo count just before the hidden square was marked, per player
   function toggle(p, i) {
     if (i === 12) return;
+    const pl = S.players[p];
+    if (i === pl.miracle) return;   // the Christmas Miracle square is locked in
     const before = winsOf(p).length;
-    S.players[p].marked[i] = !S.players[p].marked[i];
+    pl.marked[i] = !pl.marked[i];
+    const found = pl.marked[i] && miraclePending(p) && i === miracleTrigger(pl.seed, S.mode);
+    if (found) { miracleBase[p] = before; if (two() && S.active !== p) S.active = p; }
+    save();
+    render();
+    const sq = $("sq-" + p + "-" + i);
+    if (sq) sq.focus({ preventScroll: true });
+    const now = winsOf(p).length;
+    if (found) offerMiracle(p);
+    else if (now > before) celebrate(p, now);
+  }
+  function useMiracle(p, i) {
+    const pl = S.players[p];
+    if (i === 12 || pl.marked[i]) return;   // only open squares can be picked
+    // Celebrate any line made by the hidden square or the pick itself.
+    const before = p in miracleBase ? miracleBase[p] : winsOf(p).length;
+    delete miracleBase[p];
+    pl.marked[i] = true;
+    pl.miracle = i;
     save();
     render();
     const sq = $("sq-" + p + "-" + i);
     if (sq) sq.focus({ preventScroll: true });
     const now = winsOf(p).length;
     if (now > before) celebrate(p, now);
+  }
+  function offerMiracle(p) {
+    $("toastEyebrow").textContent = two() ? nameOf(p) : "";
+    $("toastEyebrow").hidden = !two();
+    $("toastTitle").textContent = "Christmas Miracle!";
+    $("toastMsg").textContent = "You found this card's hidden miracle square. Pick any one open square to mark for free right now. It turns blue, counts toward a bingo, and can't be changed.";
+    $("toastOk").textContent = "Pick a square";
+    $("toastOk").className = "btn blue";
+    $("overlay").hidden = false;
+    $("toastOk").focus();
+    burst();
   }
 
   const LINE_MSG = [
@@ -1046,6 +1117,8 @@ footer a { color: inherit; }
     const movie = S.movie.trim();
     if (movie) msg += " (" + movie + ")";
     $("toastMsg").textContent = msg;
+    $("toastOk").textContent = "Back to the movie";
+    $("toastOk").className = "btn primary";
     $("overlay").hidden = false;
     $("toastOk").focus();
     if (navigator.vibrate) { try { navigator.vibrate([30, 40, 60]); } catch (e) {} }
@@ -1076,17 +1149,17 @@ footer a { color: inherit; }
     two() ? "Deal new cards for both players? Marks will be cleared." : "Deal a new card? Your marks will be cleared.",
     "Deal", () => {
       const taken = [];
-      S.players.forEach(p => { const n = unusedSeed(taken); taken.push(n); p.seed = n; p.marked = freshMarks(); });
+      S.players.forEach(p => { const n = unusedSeed(taken); taken.push(n); p.seed = n; resetCard(p); });
       refresh();
     }));
   $("clearMarks").addEventListener("click", () => ask(anyMarks(),
     two() ? "Clear both cards?" : "Clear every mark on this card?",
-    "Clear marks", () => { S.players.forEach(p => { p.marked = freshMarks(); }); refresh(); }));
+    "Clear marks", () => { S.players.forEach(resetCard); refresh(); }));
   document.querySelectorAll("#styleBar button").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.mode === S.mode) return;
     ask(anyMarks(), "Switch card style? This deals new cards and clears marks.", "Switch", () => {
       S.mode = b.dataset.mode;
-      S.players.forEach(p => { p.marked = freshMarks(); });
+      S.players.forEach(resetCard);
       refresh();
     });
   }));
@@ -1094,8 +1167,8 @@ footer a { color: inherit; }
     const p = S.active;
     const who = two() ? nameOf(p) + " " : "";
     ask(hasMarks(p) || (mode && mode !== S.mode && anyMarks()), "Switch " + who + "to card " + pad(n) + "? Marks on it will be cleared.", "Switch", () => {
-      if (mode && mode !== S.mode) { S.mode = mode; S.players.forEach(q => { q.marked = freshMarks(); }); }
-      S.players[p].seed = n; S.players[p].marked = freshMarks();
+      if (mode && mode !== S.mode) { S.mode = mode; S.players.forEach(resetCard); }
+      S.players[p].seed = n; resetCard(S.players[p]);
       refresh();
     });
   }
