@@ -88,7 +88,8 @@ enum Squares {
         "Car breaks down outside town",
         "Red and green outfits on the couple",
         "He has a beard and a golden retriever",
-        "She asks, “What are you doing here?”"
+        "She asks, “What are you doing here?”",
+        "She inherits an inn, bakery or tree farm"
     ]
 
     /// Rarer moments that still only happen in these romances. Plain squares, no star.
