@@ -104,6 +104,11 @@ body {
 
 header { display: grid; gap: 6px; text-align: center; }
 .topbar { display: flex; justify-content: flex-end; }
+.sitebanner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  background: var(--pine); color: var(--paper); border-radius: 12px; padding: 10px 14px; font-size: .9rem; text-align: left;
+}
+.sitebanner a { color: var(--paper); font-weight: 700; text-underline-offset: 3px; }
 h1 {
   font-family: var(--f-display); font-weight: 400;
   font-size: clamp(2.6rem, 10vw, 3.8rem); line-height: 1;
@@ -306,6 +311,10 @@ footer a { color: inherit; }
 <!-- Sections below are moved into the panes by layout() -->
 <div id="parts" hidden>
   <header id="header">
+    <div class="sitebanner" id="siteBanner" hidden>
+      <span>Play on your phone, add it to your home screen, and share cards that open with one tap.</span>
+      <a id="siteLink" href="https://kempista.github.io/holiday/" target="_blank" rel="noopener">kempista.github.io/holiday</a>
+    </div>
     <div class="topbar">
       <button type="button" class="iconbtn" id="themeBtn" aria-label="Appearance: Auto">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
@@ -616,6 +625,8 @@ footer a { color: inherit; }
   LINES.push([0,6,12,18,24], [4,8,12,16,20]);
   // Set to true in the Claude artifact copy, where links with ?card= and installing aren't available.
   const ARTIFACT = false;
+  // The public site. The artifact copy shares links here, since links to the artifact can't carry a card.
+  const SITE_URL = "https://kempista.github.io/holiday/";
   const NAMES = ["Player 1", "Player 2"];
   const KEY = "mistletoe-bingo-v6", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
 
@@ -918,7 +929,7 @@ footer a { color: inherit; }
 
   // Sharing: a link that opens straight to this card.
   function shareLink(p) {
-    const u = new URL(location.href);
+    const u = new URL(ARTIFACT ? SITE_URL : location.href);
     u.search = ""; u.hash = "";
     u.searchParams.set("card", pad(S.players[p].seed));
     u.searchParams.set("style", S.mode);
@@ -927,7 +938,7 @@ footer a { color: inherit; }
   $("shareBtn").addEventListener("click", async () => {
     const movie = S.movie.trim();
     const watching = movie ? " during " + movie : "";
-    const link = ARTIFACT ? "" : shareLink(S.active);
+    const link = shareLink(S.active);
     const cardsText = two()
       ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
       : "I'm on card " + pad(S.players[0].seed);
@@ -936,7 +947,7 @@ footer a { color: inherit; }
       try { await navigator.share({ title: "Mistletoe Movie Bingo", text, url: link }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
-    const full = ARTIFACT ? text + " Open Mistletoe Movie Bingo and enter that card number." : text + " " + link;
+    const full = text + " " + link;
     const btn = $("shareBtn"), label = btn.textContent;
     try {
       await navigator.clipboard.writeText(full);
@@ -1028,7 +1039,7 @@ footer a { color: inherit; }
   // ---- Start ----
   if (ARTIFACT) {
     $("installTip").remove();
-    $("friendsText").textContent = "Everyone plays on their own phone. Send your card number so a friend can play the very same card, or let everyone deal their own and race to the first bingo. The iPhone app and this page deal the same cards.";
+    $("siteBanner").hidden = false;
   }
   sizeSnow();
   applyTheme();
