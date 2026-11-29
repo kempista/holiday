@@ -113,6 +113,7 @@ struct ContentView: View {
             VStack(spacing: 18) {
                 header
                 stylePicker
+                styleHint
                 moviePanel
                 if store.isTwoPlayer {
                     VStack(spacing: 12) {
@@ -149,6 +150,7 @@ struct ContentView: View {
                     pane {
                         header
                         stylePicker
+                        styleHint
                         moviePanel
                         if store.isTwoPlayer {
                             CardView(player: 0, onRename: startRename)
@@ -211,6 +213,8 @@ struct ContentView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(store.isTwoPlayer
                  ? "Two cards, one movie. Whoever spots it taps it on their own card."
+                 : store.mode == .deep
+                 ? "Elves, burglars, ghosts and one very long night at Nakatomi Plaza. Tap a square when it happens on screen."
                  : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.")
                 .font(Theme.body(.subheadline))
                 .foregroundStyle(Theme.muted)
@@ -247,6 +251,14 @@ struct ContentView: View {
         }
         .pickerStyle(.segmented)
         .frame(maxWidth: 320)
+    }
+
+    private var styleHint: some View {
+        Text(store.mode.hint)
+            .font(Theme.body(.footnote))
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .padding(.top, -10)
     }
 
     private var moviePanel: some View {
@@ -562,10 +574,10 @@ struct CardView: View {
                 if game.mode == .deep {
                     HStack(spacing: 3) {
                         Image(systemName: "star.fill").foregroundStyle(Theme.gold)
-                        Text("deep cut")
+                        Text("rare")
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Star means deep cut")
+                    .accessibilityLabel("Star means a rare moment")
                 }
                 Text("CARD \(game.cardNumberText)")
                     .font(.system(.footnote, design: .monospaced, weight: .medium))

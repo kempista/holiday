@@ -11,16 +11,16 @@ struct KeyPanel: View {
                 .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: 10) {
-                KeyRow(swatch: .rare, title: "Star: a deep cut.",
-                       detail: "A rarer moment that only some of these movies have. Deep cuts are only on Deep cuts cards.")
+                KeyRow(swatch: .rare, title: "Star: a rare moment.",
+                       detail: "Something that can happen in any holiday movie, but only some have it. On Deep cuts cards.")
                 KeyRow(swatch: .movie, title: "TV: a holiday classic.",
-                       detail: "A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. These are on Classic cards too.")
+                       detail: "A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Deep cuts cards.")
                 KeyRow(swatch: .marked, title: "Red circle: marked.",
                        detail: "You saw it happen. Tap again to unmark.")
                 KeyRow(swatch: .bingo, title: "Gold: part of a bingo.",
                        detail: "Five in a row, a column or a diagonal.")
                 KeyRow(swatch: .free, title: "Free square.",
-                       detail: "The center is always marked: there is always snow on the ground.")
+                       detail: "The center is always marked. On Classic cards there is always snow on the ground; on Deep cuts cards, it's Christmas.")
                 KeyRow(swatch: .number, title: "Card number.",
                        detail: "The same number and style deal the same card on any phone, in the app or on the web.")
             }
@@ -29,9 +29,9 @@ struct KeyPanel: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 (Text("Classic").bold().foregroundColor(Theme.ink)
-                 + Text(" cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face, plus nods to holiday classics like Die Hard and Love Actually. Expect to fill a card."))
+                 + Text(" cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card."))
                 (Text("Deep cuts").bold().foregroundColor(Theme.ink)
-                 + Text(" are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. Every one of them can happen in any holiday movie, so you always have a shot at a bingo. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie."))
+                 + Text(" cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Deep cuts card depends on watching one particular film."))
             }
             .font(Theme.body(.subheadline))
             .foregroundStyle(Theme.muted)

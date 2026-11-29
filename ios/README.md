@@ -29,7 +29,7 @@ xcodebuild test -project MovieBingo.xcodeproj -scheme MovieBingo \
   On a phone, tap a player's score to switch cards; unfolded or on iPad, one card sits on each half.
 - **Light, Dark or Match iPhone**, from the button at the top right. The app icon has light,
   dark and tinted versions.
-- Classic and Deep cuts styles, the movie title, saved progress, haptics, Keep screen on.
+- Classic cards for a cozy made-for-TV Christmas romance; Deep cuts cards for any holiday movie. Plus the movie title, saved progress, haptics, Keep screen on.
 
 ## What's inside
 

@@ -107,6 +107,7 @@ body {
 
 header { display: grid; gap: 6px; text-align: center; }
 .topbar { display: flex; justify-content: flex-end; }
+.stylehint { margin: -10px 0 0; text-align: center; color: var(--muted); font-size: .85rem; }
 .sitebanner {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
   background: var(--pine); color: var(--paper); border-radius: 12px; padding: 10px 14px; font-size: .9rem; text-align: left;
@@ -333,6 +334,7 @@ footer a { color: inherit; }
     <button type="button" data-mode="classic" aria-pressed="true">Classic</button>
     <button type="button" data-mode="deep" aria-pressed="false">Deep cuts</button>
   </div>
+  <p class="stylehint" id="styleHint">Classic is for a cozy made-for-TV Christmas romance.</p>
 
   <div class="movie" id="moviePanel">
     <label for="movieTitle">Now watching</label>
@@ -381,21 +383,21 @@ footer a { color: inherit; }
     <h2 id="keyTitle">Key</h2>
     <dl>
       <dt><span class="swatch rare" aria-hidden="true"></span></dt>
-      <dd><b>Star: a deep cut.</b> A rarer moment that only some of these movies have. Deep cuts are only on Deep cuts cards.</dd>
+      <dd><b>Star: a rare moment.</b> Something that can happen in any holiday movie, but only some have it. On Deep cuts cards.</dd>
       <dt><span class="swatch nod" aria-hidden="true"></span></dt>
-      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. These are on Classic cards too.</dd>
+      <dd><b>TV: a holiday classic.</b> A nod to a famous Christmas movie like Die Hard, Love Actually, Home Alone or Elf. On Deep cuts cards.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
       <dd><b>Red circle: marked.</b> You saw it happen. Tap again to unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
       <dd><b>Gold: part of a bingo.</b> Five in a row, a column or a diagonal.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
-      <dd><b>Free square.</b> The center is always marked: there is always snow on the ground.</dd>
+      <dd><b>Free square.</b> The center is always marked. On Classic cards there is always snow on the ground; on Deep cuts cards, it's Christmas.</dd>
       <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
       <dd><b>Card number.</b> The same number and style deal the same card on any phone, here or in the app.</dd>
     </dl>
     <div class="styles">
-      <p><b>Classic</b> cards use only the moments that turn up in nearly every one of these movies: the big-city career woman heading home, the family business in trouble, flour on someone's face, plus nods to holiday classics like Die Hard and Love Actually. Expect to fill a card.</p>
-      <p><b>Deep cuts</b> are the rarer moments that only a true fan of the formula would bet on: a secret prince, green leaves on the trees in December, a 90s sitcom star cameo, the first kiss in the last five minutes. Every one of them can happen in any holiday movie, so you always have a shot at a bingo. A Deep cuts card mixes 14 of them with 10 common moments, so a bingo takes a sharper eye and sometimes a second movie.</p>
+      <p><b>Classic</b> cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card.</p>
+      <p><b>Deep cuts</b> cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to the famous classics (TV), and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Deep cuts card depends on watching one particular film.</p>
     </div>
   </section>
 
@@ -417,8 +419,11 @@ footer a { color: inherit; }
 <script>
 (() => {
   // Keep these lists in the same order as ios/MovieBingo/Squares.swift: card numbers deal the
-  // same card on the web and in the app only while both lists match exactly.
-  const COMMON = [
+  // same card on the web and in the app only while every list matches exactly.
+
+  // ---- Classic: the cozy made-for-TV Christmas romance ----
+  // The formula: moments that turn up in nearly every one of these movies.
+  const HALLMARK = [
     "Big-city career woman goes back to her hometown",
     "Her boss calls on the big day",
     "Family business is in trouble",
@@ -500,7 +505,103 @@ footer a { color: inherit; }
     "Hero has a beard and a golden retriever",
     "She asks, “What are you doing here?”"
   ];
-  // Nods to famous holiday movies. They count as common squares and show a small TV icon.
+  // Rarer moments that still only happen in these romances. Plain squares, no star.
+  const HALLMARK_MORE = [
+    "Someone named Holly, Noel, Nick, Carol or Joy",
+    "Secret prince or royal",
+    "Love rival is a lawyer",
+    "Chili or pie contest",
+    "Hero is connected to the North Pole",
+    "No cell signal, and she grows to love it",
+    "Snow globe matters to the plot",
+    "90s sitcom star cameo",
+    "First kiss in the last 5 minutes",
+    "Family tradition with a name",
+    "Toy drive is short on toys",
+    "She's writing an article about the town",
+    "Old letter found in the attic",
+    "Twin or lookalike swap",
+    "Event planner hired for the festival",
+    "Christmas wedding",
+    "City ex shows up in town",
+    "Snowman-building contest",
+    "Gala with a gown reveal",
+    "“One year later” epilogue",
+    "Hero is secretly rich",
+    "Hanukkah gets one line",
+    "Character is a toy designer",
+    "Mean girl from high school is back",
+    "Bakery with a secret family recipe",
+    "Love interest's name is Chase, Jake or Ben",
+    "Horse-drawn hayride",
+    "Christmas cookie exchange",
+    "Lighthouse decorated for Christmas",
+    "Celebrity hides out in the small town",
+    "Video call with the boss mid-snowball fight",
+    "Ballroom dance lesson",
+    "Parent hid a letter or gift for years",
+    "Speed-run engagement after one week",
+    "Hero's ex is also in town",
+    "Recipe card in Grandma's handwriting",
+    "Character cries over a nutcracker",
+    "Advent calendar with clues",
+    "Mistletoe hung by a meddling relative"
+  ];
+
+  // ---- Deep cuts: any holiday movie, from Elf to Die Hard ----
+  // Everyday holiday-movie moments.
+  const HOLIDAY = [
+    "Snow falling outside a window",
+    "Snowball fight",
+    "Christmas lights on a house",
+    "Presents wrapped badly",
+    "Hot cocoa or eggnog",
+    "A Christmas carol plays",
+    "Someone in a Santa hat",
+    "Kids can't sleep on Christmas Eve",
+    "Family argument at the dinner table",
+    "Decorating the tree",
+    "Opening presents in pajamas",
+    "A letter or list for Santa",
+    "“Merry Christmas” to a stranger",
+    "Shopping in a crowded store",
+    "Mistletoe",
+    "Ugly Christmas sweater",
+    "Someone who hates Christmas",
+    "A pet near the tree",
+    "Cookies left out for Santa",
+    "Someone slips on ice",
+    "Stockings by the fireplace",
+    "Holiday travel goes wrong",
+    "A snowman",
+    "Sleigh bells on the soundtrack",
+    "Someone gets a sweater as a gift",
+    "Relatives who overstay",
+    "A wreath on a door",
+    "Christmas Eve countdown",
+    "Someone in a Santa suit",
+    "A kid asks if Santa is real",
+    "Ice skating",
+    "A kiss at Christmas",
+    "Candles in the window",
+    "Someone forgets to buy a gift",
+    "A mountain of presents",
+    "Neighbors' over-the-top lights",
+    "A holiday party",
+    "Mittens, scarves and hats everywhere",
+    "A tree that's too big or too small",
+    "Big family dinner",
+    "Someone dressed as an elf",
+    "Someone gets stuck somewhere for Christmas",
+    "Singing along to the radio",
+    "A heartfelt toast",
+    "Gingerbread cookies or house",
+    "Someone learns the true meaning of Christmas",
+    "Church bells ringing",
+    "Last-minute gift shopping",
+    "Happy tears"
+  ];
+  // Nods to famous holiday movies, shown with a small TV icon.
   const MOVIES = [
     "Someone insists Die Hard is a Christmas movie",
     "A “Yippee-ki-yay” or other Die Hard nod",
@@ -527,68 +628,28 @@ footer a { color: inherit; }
     "Someone accidentally becomes Santa",
     "“White Christmas” plays or gets sung"
   ];
-  const RARE = [
+  // Rarer moments that can still happen in any holiday movie, shown with a star.
+  const HOLIDAY_RARE = [
     "Tree tied to a car roof",
-    "Someone named Holly, Noel, Nick, Carol or Joy",
-    "Secret prince or royal",
-    "Love rival is a lawyer",
-    "Chili or pie contest",
-    "Hero is connected to the North Pole",
     "Wish, time loop or Christmas magic",
-    "No cell signal, and she grows to love it",
     "Green leaves on the trees in December",
     "No visible breath in the “freezing” cold",
     "A real live reindeer",
     "Scrooge boss has a change of heart",
-    "Snow globe matters to the plot",
-    "90s sitcom star cameo",
-    "First kiss in the last 5 minutes",
-    "Family tradition with a name",
     "Slips off a ladder hanging lights",
-    "Toy drive is short on toys",
     "Grandpa tells a dad joke",
-    "She's writing an article about the town",
-    "Old letter found in the attic",
-    "Twin or lookalike swap",
     "Jukebox plays a Christmas song",
-    "Event planner hired for the festival",
     "Earmuffs worn indoors",
-    "Christmas wedding",
-    "City ex shows up in town",
-    "Snowman-building contest",
-    "Gala with a gown reveal",
     "Candy cane stirring a drink",
     "“It's a Christmas miracle!”",
-    "“One year later” epilogue",
-    "Hero is secretly rich",
     "Someone falls into a snowbank",
     "Visible palm tree",
-    "Hanukkah gets one line",
-    "Elf costume on an adult",
-    "Character is a toy designer",
-    "Mean girl from high school is back",
-    "Bakery with a secret family recipe",
-    "Love interest's name is Chase, Jake or Ben",
-    "Horse-drawn hayride",
-    "Christmas cookie exchange",
-    "Lighthouse decorated for Christmas",
-    "Celebrity hides out in the small town",
-    "Video call with the boss mid-snowball fight",
-    "Ballroom dance lesson",
-    "Parent hid a letter or gift for years",
-    "Speed-run engagement after one week",
-    "Hero's ex is also in town",
     "Christmas tree falls over",
     "Mall Santa turns out to be real",
-    "Recipe card in Grandma's handwriting",
     "Ice fishing or frozen pond scene",
     "Puppy as a Christmas gift",
-    "Character cries over a nutcracker",
     "Radio DJ dedicates a song",
-    "Advent calendar with clues",
     "Someone plays piano at a party",
-    "Ugly sweater contest",
-    "Mistletoe hung by a meddling relative",
     "Fruitcake joke",
     "Nobody wears a hat in a blizzard",
     "Ending set at the airport or bus station",
@@ -619,8 +680,25 @@ footer a { color: inherit; }
     "Leftover Halloween decorations",
     "An outsider finds where they belong"
   ];
-  const FREE = "Snow on the ground";
-  const MODES = { classic: { common: 24, rare: 0, salt: 1 }, deep: { common: 10, rare: 14, salt: 2 } };
+
+  // Each card deals `count` squares from each tier, then shuffles them together around the free square.
+  const plain = t => ({ t });
+  const MODES = {
+    classic: {
+      salt: 1, free: "Snow on the ground",
+      tiers: [
+        { id: "h", count: 18, items: HALLMARK.map(plain) },
+        { id: "m", count: 6, items: HALLMARK_MORE.map(plain) },
+      ],
+    },
+    deep: {
+      salt: 2, free: "It's Christmas",
+      tiers: [
+        { id: "a", count: 12, items: HOLIDAY.map(plain).concat(MOVIES.map(t => ({ t, nod: true }))) },
+        { id: "s", count: 12, items: HOLIDAY_RARE.map(t => ({ t, rare: true })) },
+      ],
+    },
+  };
   const LINES = [];
   for (let i = 0; i < 5; i++) {
     LINES.push([0,1,2,3,4].map(c => i * 5 + c));
@@ -632,7 +710,7 @@ footer a { color: inherit; }
   // The public site. The artifact copy shares links here, since links to the artifact can't carry a card.
   const SITE_URL = "https://kempista.github.io/holiday/";
   const NAMES = ["Player 1", "Player 2"];
-  const KEY = "mistletoe-bingo-v6", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
+  const KEY = "mistletoe-bingo-v7", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
 
   const $ = id => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -658,10 +736,12 @@ footer a { color: inherit; }
   function deal(seed, mode) {
     const m = MODES[mode];
     const r = rng(seed * 7919 + m.salt);
-    const commons = shuffle(COMMON.concat(MOVIES).map((t, i) => ({ t, rare: false, nod: i >= COMMON.length, id: "c" + i })), r).slice(0, m.common);
-    const rares = shuffle(RARE.map((t, i) => ({ t, rare: true, id: "r" + i })), r).slice(0, m.rare);
-    const cells = shuffle(commons.concat(rares), r);
-    cells.splice(12, 0, { t: FREE, free: true, id: "free" });
+    let picked = [];
+    for (const tier of m.tiers) {
+      picked = picked.concat(shuffle(tier.items.map((c, i) => Object.assign({ id: tier.id + i }, c)), r).slice(0, tier.count));
+    }
+    const cells = shuffle(picked, r);
+    cells.splice(12, 0, { t: m.free, free: true, id: "free" });
     return cells;
   }
   const randomSeed = () => 1 + Math.floor(Math.random() * 9999);
@@ -738,7 +818,7 @@ footer a { color: inherit; }
       b.id = "sq-" + p + "-" + i;
       b.className = "sq" + (c.rare ? " rare" : "") + (c.nod ? " nod" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
       b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (deep cut)" : "") + (c.nod ? " (holiday classic)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
+      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (rare)" : "") + (c.nod ? " (holiday classic)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
       if (c.free) b.setAttribute("aria-disabled", "true");
       const span = document.createElement("span");
       span.className = "txt";
@@ -753,7 +833,7 @@ footer a { color: inherit; }
     const st = document.createElement("div");
     st.className = "status";
     st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
-      + (S.mode === "deep" ? '<span><span class="star">★</span> deep cut</span>' : "")
+      + (S.mode === "deep" ? '<span><span class="star">★</span> rare</span>' : "")
       + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
     card.append(st);
     return card;
@@ -782,16 +862,16 @@ footer a { color: inherit; }
     const P = id => $(id);
     let a, b, c = [];
     if (!wide) {
-      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox")];
+      a = [P("header"), P("styleBar"), P("styleHint"), P("moviePanel"), P("confirmBox")];
       if (two()) a.push(P("twoBar"), P("scoreboard"), cardEl(S.active)); else a.push(cardEl(0));
       a.push(P("actions"), P("friends"), P("key"), P("footer"));
       b = [];
     } else if (!two()) {
-      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), P("actions")];
+      a = [P("header"), P("styleBar"), P("styleHint"), P("moviePanel"), P("confirmBox"), P("actions")];
       b = [cardEl(0)];
       c = [P("friends"), P("key"), P("footer")];
     } else {
-      a = [P("header"), P("styleBar"), P("moviePanel"), P("confirmBox"), cardEl(0), P("actions")];
+      a = [P("header"), P("styleBar"), P("styleHint"), P("moviePanel"), P("confirmBox"), cardEl(0), P("actions")];
       b = [P("twoBar"), cardEl(1)];
       c = [P("friends"), P("key"), P("footer")];
     }
@@ -809,9 +889,14 @@ footer a { color: inherit; }
   function render() {
     document.querySelectorAll("#styleBar button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
     if (document.activeElement !== $("movieTitle")) $("movieTitle").value = S.movie;
+    $("styleHint").textContent = S.mode === "deep"
+      ? "Deep cuts is for any holiday movie, from Elf to Die Hard."
+      : "Classic is for a cozy made-for-TV Christmas romance.";
     $("tagline").textContent = two()
       ? "Two cards, one movie. Whoever spots it taps it on their own card."
-      : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.";
+      : S.mode === "deep"
+        ? "Elves, burglars, ghosts and one very long night at Nakatomi Plaza. Tap a square when it happens on screen."
+        : "Big-city baker, small-town tree farmer, one snowy week until Christmas Eve. Tap a square when it happens on screen.";
     $("twoToggle").checked = two();
     $("newCard").textContent = two() ? "New cards" : "New card";
     $("clearMarks").disabled = !anyMarks();

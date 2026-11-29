@@ -15,59 +15,70 @@ final class DeckTests: XCTestCase {
 
     func testClassicCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 1225, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["c81","c93","c75","c99","c14","c58","c76","c4","c21","c9","c67","c43","free","c65","c36","c50","c97","c22","c47","c44","c37","c102","c39","c13","c101"])
+        XCTAssertEqual(ids, ["h26","m31","h48","h76","h11","h6","h23","m15","m36","h61","h53","h58","free","h44","m16","h52","h74","h16","h57","h75","h78","h66","h29","m0","m12"])
     }
 
     func testDeepCutCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 42, mode: .deep).map(\.id)
-        XCTAssertEqual(ids, ["r15","c38","r83","c9","r60","r26","c14","r38","r63","r76","c40","c0","free","r37","c25","r27","c47","r2","r66","c45","r78","c61","r31","c26","r20"])
+        XCTAssertEqual(ids, ["a24","s0","a39","s32","s31","s30","a4","s35","a44","a51","s16","s10","free","a5","a72","a17","s5","s11","s41","s33","a21","a35","a32","a6","s37"])
     }
 
     func testHighestCardNumberMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 9999, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["c44","c39","c92","c85","c63","c41","c28","c50","c87","c42","c7","c86","free","c32","c62","c71","c65","c34","c36","c6","c24","c68","c54","c74","c18"])
+        XCTAssertEqual(ids, ["m7","h39","h50","h71","h53","m15","m17","h19","h56","h8","m11","h78","free","h75","h45","h31","h41","m26","h23","h15","h59","m32","h4","h22","h17"])
     }
 
     func testEveryCardHas24UniqueSquaresAndFreeCenter() {
         for mode in CardMode.allCases {
+            XCTAssertEqual(mode.tiers.map(\.count).reduce(0, +), 24)
             for seed in [1, 2, 500, 1225, 9999] {
                 let cells = BingoDeck.deal(seed: seed, mode: mode)
                 XCTAssertEqual(cells.count, 25)
                 XCTAssertTrue(cells[12].isFree)
+                XCTAssertEqual(cells[12].text, mode.freeText)
                 XCTAssertEqual(cells.filter(\.isFree).count, 1)
                 XCTAssertEqual(Set(cells.map(\.id)).count, 25)
-                XCTAssertEqual(cells.filter(\.isRare).count, mode.rareCount)
-                XCTAssertEqual(cells.filter { !$0.isRare && !$0.isFree }.count, mode.commonCount)
+                XCTAssertEqual(Set(cells.map(\.text)).count, 25)
             }
         }
     }
 
-    func testSquareListsHaveNoDuplicates() {
-        let all = Squares.common + Squares.movieNods + Squares.rare
-        XCTAssertEqual(Set(all).count, all.count)
-        XCTAssertEqual(Squares.common.count, 80)
+    func testSquareListsHaveNoDuplicatesWithinAStyle() {
+        let classic = Squares.hallmark + Squares.hallmarkMore
+        let deep = Squares.holiday + Squares.movieNods + Squares.holidayRare
+        XCTAssertEqual(Set(classic).count, classic.count)
+        XCTAssertEqual(Set(deep).count, deep.count)
+        XCTAssertEqual(Squares.hallmark.count, 80)
+        XCTAssertEqual(Squares.hallmarkMore.count, 39)
+        XCTAssertEqual(Squares.holiday.count, 49)
         XCTAssertEqual(Squares.movieNods.count, 24)
-        XCTAssertEqual(Squares.rare.count, 90)
+        XCTAssertEqual(Squares.holidayRare.count, 49)
     }
 
-    func testMovieNodsAreDealtAsCommonSquares() {
-        var sawNod = false
+    func testClassicCardsAreTVRomanceOnly() {
+        let pool = Set(Squares.hallmark + Squares.hallmarkMore + [Squares.classicFree])
         for seed in 1...200 {
             let cells = BingoDeck.deal(seed: seed, mode: .classic)
-            XCTAssertFalse(cells.contains(where: \.isRare))
+            XCTAssertFalse(cells.contains { $0.isRare || $0.isMovieNod })
+            XCTAssertTrue(cells.allSatisfy { pool.contains($0.text) })
+            XCTAssertEqual(cells.filter { Squares.hallmark.contains($0.text) }.count, 18)
+        }
+    }
+
+    func testDeepCutsCardsAreForAnyHolidayMovie() {
+        let pool = Set(Squares.holiday + Squares.movieNods + Squares.holidayRare + [Squares.deepFree])
+        var sawNod = false
+        for seed in 1...200 {
+            let cells = BingoDeck.deal(seed: seed, mode: .deep)
+            XCTAssertTrue(cells.allSatisfy { pool.contains($0.text) })
+            XCTAssertEqual(cells.filter(\.isRare).count, 12)
+            XCTAssertFalse(cells.contains { $0.isRare && $0.isMovieNod })
             for cell in cells where cell.isMovieNod {
                 sawNod = true
                 XCTAssertTrue(Squares.movieNods.contains(cell.text))
             }
         }
         XCTAssertTrue(sawNod)
-    }
-
-    func testDeepCutsAreNeverMovieNods() {
-        for seed in 1...200 {
-            let cells = BingoDeck.deal(seed: seed, mode: .deep)
-            XCTAssertFalse(cells.contains { $0.isRare && $0.isMovieNod })
-        }
     }
 
     func testTwelveWinningLines() {
