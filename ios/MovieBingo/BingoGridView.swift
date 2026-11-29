@@ -79,16 +79,8 @@ struct SquareView: View {
 
                 label
                     .padding(.horizontal, 3)
-                    .padding(.top, cell.isRare ? 11 : 4)
+                    .padding(.top, 4)
                     .padding(.bottom, 4)
-            }
-            .overlay(alignment: .topTrailing) {
-                if cell.isRare {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 8))
-                        .foregroundStyle(Theme.gold)
-                        .padding(4)
-                }
             }
             .aspectRatio(1 / 1.08, contentMode: .fit)
             .contentShape(Rectangle())
@@ -138,7 +130,6 @@ struct SquareView: View {
 
     private var accessibilityText: String {
         var text = cell.isFree ? "Free square: \(cell.text)" : cell.text
-        if cell.isRare { text += ", rare" }
         if isWinner { text += ", part of a bingo" }
         return text
     }

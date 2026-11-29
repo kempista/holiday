@@ -183,8 +183,6 @@ h1 {
 .sq:hover { border-color: var(--pine); }
 .sq:active { transform: scale(.97); }
 .sq .txt { position: relative; z-index: 2; }
-.sq.rare { padding-top: 13px; }
-.sq.rare::before { content: "★"; position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--gold); z-index: 2; }
 .sq.on { background: var(--berry-soft); border-color: var(--berry); }
 .sq.on::after {
   content: ""; position: absolute; z-index: 1; width: 78%; aspect-ratio: 1; border-radius: 50%;
@@ -198,7 +196,6 @@ h1 {
 
 .status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin-top: 6px; padding: 0 2px; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .status strong { color: var(--ink); }
-.status .star { color: var(--gold); }
 .status .num { font-family: var(--f-mono); letter-spacing: .04em; }
 
 .twobar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -280,7 +277,6 @@ h1 {
   position: relative; width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper);
   display: grid; place-items: center; font: 700 10px var(--f-body); color: var(--ink); flex: none;
 }
-.swatch.rare::before { content: "★"; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--gold); }
 .swatch.on { background: var(--berry-soft); border-color: var(--berry); }
 .swatch.on::after, .swatch.win::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 3px solid var(--berry); opacity: .6; transform: rotate(-12deg); }
 .swatch.win { background: var(--gold-soft); border-color: var(--gold); }
@@ -310,7 +306,6 @@ footer a { color: inherit; }
 }
 .zoomtags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
 .tag { display: inline-flex; align-items: center; gap: 5px; font: 700 .78rem var(--f-body); letter-spacing: .02em; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
-.tag .star { color: var(--gold); }
 .tag.status { background: var(--berry); color: #fff; border-color: var(--berry); }
 .tag.status.gold { background: var(--gold); color: var(--ink); border-color: var(--gold); }
 .zoomtext {
@@ -407,8 +402,6 @@ footer a { color: inherit; }
   <section class="key" id="key" aria-labelledby="keyTitle">
     <h2 id="keyTitle">Key</h2>
     <dl>
-      <dt><span class="swatch rare" aria-hidden="true"></span></dt>
-      <dd><b>Star: a rare moment.</b> Something that can happen in any holiday movie, but only some have it. On Big Screen cards.</dd>
       <dt><span class="swatch on" aria-hidden="true"></span></dt>
       <dd><b>Red circle: marked.</b> You saw it happen. Tap any square to see it larger, then Mark it or Unmark.</dd>
       <dt><span class="swatch win" aria-hidden="true"></span></dt>
@@ -420,7 +413,7 @@ footer a { color: inherit; }
     </dl>
     <div class="styles">
       <p><b>Small Town</b> cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card.</p>
-      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to famous classics like Die Hard and Elf, and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film.</p>
+      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to famous classics like Die Hard and Elf, and rarer moments, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film.</p>
     </div>
   </section>
 
@@ -546,7 +539,7 @@ footer a { color: inherit; }
     "Baking Christmas cookies",
     "Tearful memory of a loved one"
   ];
-  // Rarer moments that still only happen in these romances. Plain squares, no star.
+  // Rarer moments that still only happen in these romances.
   const SMALL_TOWN_MORE = [
     "Someone named Holly, Noel, Nick, Carol or Joy",
     "Secret prince or royal",
@@ -670,7 +663,7 @@ footer a { color: inherit; }
     "Someone accidentally becomes Santa",
     "“White Christmas” plays or gets sung"
   ];
-  // Rarer moments that can still happen in any holiday movie, shown with a star.
+  // Rarer moments that can still happen in any holiday movie.
   const BIG_SCREEN_RARE = [
     "Tree tied to a car roof",
     "Wish, time loop or Christmas magic",
@@ -858,9 +851,9 @@ footer a { color: inherit; }
       const b = document.createElement("button");
       b.type = "button";
       b.id = "sq-" + p + "-" + i;
-      b.className = "sq" + (c.rare ? " rare" : "") + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
+      b.className = "sq" + (c.free ? " free" : "") + (on ? " on" : "") + (winSet.has(i) ? " win" : "");
       b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (c.rare ? " (rare)" : "") + (winSet.has(i) ? ", part of a bingo" : ""));
+      b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (winSet.has(i) ? ", part of a bingo" : ""));
       const span = document.createElement("span");
       span.className = "txt";
       if (c.free) { span.innerHTML = "<small>Free</small>"; span.append(c.t); } else span.textContent = c.t;
@@ -873,7 +866,6 @@ footer a { color: inherit; }
     const st = document.createElement("div");
     st.className = "status";
     st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
-      + (S.mode === "deep" ? '<span><span class="star">★</span> rare</span>' : "")
       + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
     card.append(st);
     return card;
@@ -959,7 +951,6 @@ footer a { color: inherit; }
     const c = cells[p][i], on = S.players[p].marked[i], win = new Set(winsOf(p).flat()).has(i);
     z.className = "zoom" + (on ? " on" : "") + (win ? " win" : "");
     const tags = [];
-    if (c.rare) tags.push('<span class="tag"><span class="star">★</span> Rare moment</span>');
     if (c.free) tags.push('<span class="tag">Free square</span>');
     if (win) tags.push('<span class="tag status gold">Part of a bingo</span>');
     else if (on && !c.free) tags.push('<span class="tag status">Marked</span>');

@@ -11,8 +11,6 @@ struct KeyPanel: View {
                 .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: 10) {
-                KeyRow(swatch: .rare, title: "Star: a rare moment.",
-                       detail: "Something that can happen in any holiday movie, but only some have it. On Big Screen cards.")
                 KeyRow(swatch: .marked, title: "Red circle: marked.",
                        detail: "You saw it happen. Tap any square to see it larger, then Mark it or Unmark.")
                 KeyRow(swatch: .bingo, title: "Gold: part of a bingo.",
@@ -29,7 +27,7 @@ struct KeyPanel: View {
                 (Text("Small Town").bold().foregroundColor(Theme.ink)
                  + Text(" cards are for the cozy made-for-TV Christmas romance: the big-city career woman heading home, the family business in trouble, flour on someone's face, and a few rarer moments only these movies have, like a secret prince or a 90s sitcom star cameo. Expect to fill a card."))
                 (Text("Big Screen").bold().foregroundColor(Theme.ink)
-                 + Text(" cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to famous classics like Die Hard and Elf, and rarer moments marked with a star, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film."))
+                 + Text(" cards are for any holiday movie, from Elf to Die Hard: everyday holiday moments, nods to famous classics like Die Hard and Elf, and rarer moments, like green leaves on the trees in December or someone falling into water fully dressed. Nothing on a Big Screen card depends on watching one particular film."))
             }
             .font(Theme.body(.subheadline))
             .foregroundStyle(Theme.muted)
@@ -62,7 +60,7 @@ private struct KeyRow: View {
 
 /// A tiny square drawn the same way as the squares on the card.
 private struct KeySwatch: View {
-    enum Kind { case rare, marked, bingo, free, number }
+    enum Kind { case marked, bingo, free, number }
     let kind: Kind
 
     var body: some View {
@@ -72,12 +70,6 @@ private struct KeySwatch: View {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .strokeBorder(stroke, style: StrokeStyle(lineWidth: kind == .number ? 1 : 1.5, dash: kind == .number ? [3, 2] : []))
             switch kind {
-            case .rare:
-                Image(systemName: "star.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.gold)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .padding(3)
             case .marked, .bingo:
                 Circle()
                     .stroke(kind == .bingo ? Theme.gold : Theme.berry, lineWidth: 3)
@@ -101,7 +93,7 @@ private struct KeySwatch: View {
         switch kind {
         case .marked, .free: Theme.berrySoft
         case .bingo: Theme.goldSoft
-        case .rare, .number: Theme.paper
+        case .number: Theme.paper
         }
     }
 
@@ -109,7 +101,7 @@ private struct KeySwatch: View {
         switch kind {
         case .marked, .free: Theme.berry
         case .bingo: Theme.gold
-        case .rare, .number: Theme.line
+        case .number: Theme.line
         }
     }
 }

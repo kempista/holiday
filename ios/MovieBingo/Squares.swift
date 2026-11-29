@@ -97,7 +97,7 @@ enum Squares {
         "Tearful memory of a loved one"
     ]
 
-    /// Rarer moments that still only happen in these romances. Plain squares, no star.
+    /// Rarer moments that still only happen in these romances.
     static let smallTownMore: [String] = [
         "Someone named Holly, Noel, Nick, Carol or Joy",
         "Secret prince or royal",
@@ -226,7 +226,7 @@ enum Squares {
         "“White Christmas” plays or gets sung"
     ]
 
-    /// Rarer moments that can still happen in any holiday movie, shown with a star.
+    /// Rarer moments that can still happen in any holiday movie.
     static let bigScreenRare: [String] = [
         "Tree tied to a car roof",
         "Wish, time loop or Christmas magic",

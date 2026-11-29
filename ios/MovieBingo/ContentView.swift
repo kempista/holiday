@@ -576,14 +576,6 @@ struct CardView: View {
                 Text("\(game.markedCount) of 25 · \(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
                     .monospacedDigit()
                 Spacer(minLength: 4)
-                if game.mode == .deep {
-                    HStack(spacing: 3) {
-                        Image(systemName: "star.fill").foregroundStyle(Theme.gold)
-                        Text("rare")
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Star means a rare moment")
-                }
                 Text("CARD \(game.cardNumberText)")
                     .font(.system(.footnote, design: .monospaced, weight: .medium))
                     .accessibilityLabel("Card number \(game.seed)")
