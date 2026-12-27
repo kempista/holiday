@@ -23,6 +23,8 @@ The `index.html` at the top of the repository only forwards to `docs/`, in case 
 - Tap a square when it happens. Rows, columns and diagonals score; the center is free.
 - **Small Town** cards are for a cozy made-for-TV Christmas romance. **Big Screen** cards are for any holiday movie, from Elf to Die Hard, with nods to famous films like Die Hard and Elf and some rarer moments.
 - **Share my card** sends a link that opens straight to your card. Or type a friend's card number.
+- **Swaps:** before you mark anything, swap up to 10 squares you don't like for new ones. During the movie, **Trade 2 for 1** gives up two marked squares to replace one open square (bingo squares, the blue miracle square and the free square can't be traded).
+- **Score:** one point for every marked square. When the movie ends, tap **Movie's over**: a bingo wins, and if nobody has one, the most squares marked wins. Share your score to compare with friends on their own phones.
 - **Christmas Miracle:** every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. That square turns blue, counts toward a bingo, and can't be changed.
 - **Two players on this device** is optional, for when you're sharing one phone or tablet.
 - Marks, the movie title and the Light / Dark / Auto setting are saved in the browser.

@@ -198,6 +198,13 @@ h1 {
 
 .status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin-top: 6px; padding: 0 2px; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .status strong { color: var(--ink); }
+.score { display: inline-flex; align-items: baseline; gap: 6px; }
+.score b { font: 700 1.6rem/1 var(--f-body); color: var(--berry); font-variant-numeric: tabular-nums; }
+.results { display: grid; gap: 6px; margin: 4px 0 8px; text-align: left; }
+.results div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg); }
+.results div.lead { background: var(--gold-soft); outline: 2px solid var(--gold); }
+.results span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.toast .btnrow { display: grid; gap: 8px; }
 .status .num { font-family: var(--f-mono); letter-spacing: .04em; }
 
 .twobar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -234,6 +241,20 @@ h1 {
 .sq.miracle.win { border-color: var(--gold); border-width: 2px; }
 .card.picking .sq.pickable { outline: 2px dashed var(--miracle); outline-offset: -5px; }
 .card.picking .sq:not(.pickable) { opacity: .55; }
+/* Swapping squares before the movie, or trading two marked squares for a new one. */
+.card.swapping .sq.pickable { outline: 2px dashed var(--pine); outline-offset: -5px; }
+.card.swapping .sq:not(.pickable):not(.giving) { opacity: .55; }
+.sq.giving { outline: 3px solid var(--berry); outline-offset: -4px; opacity: .7; }
+.sq.fresh { animation: fresh .45s ease-out; }
+@keyframes fresh { from { transform: scale(.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.swapbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  background: color-mix(in srgb, var(--pine) 12%, var(--paper)); border: 1px solid var(--pine); border-radius: 12px;
+  padding: 8px 12px; font-size: .9rem; color: var(--ink);
+}
+.swapbar b { color: var(--pine); }
+.swapbar .btn { min-height: 40px; padding: 6px 12px; }
+.status .linkbtn { min-height: 36px; font-size: .85rem; color: var(--pine); }
 .miraclebar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
   background: var(--miracle-soft); border: 1px solid var(--miracle); border-radius: 12px; padding: 8px 12px;
@@ -345,7 +366,7 @@ footer a { color: inherit; }
 @keyframes zoomin { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sq.on::after, .toast, .zoom, .toast .cookie { animation: none; }
+  .sq.on::after, .toast, .zoom, .toast .cookie, .sq.fresh { animation: none; }
   .sq, .switch input, .switch input::after { transition: none; }
 }
 </style>
@@ -404,6 +425,7 @@ footer a { color: inherit; }
     <button type="button" class="btn primary" id="newCard">New card</button>
     <button type="button" class="btn" id="clearMarks">Clear marks</button>
     <button type="button" class="btn" id="wake" aria-pressed="false">Keep screen on</button>
+    <button type="button" class="btn green" id="finalBtn">Movie's over</button>
   </div>
 
   <section class="panel" id="friends" aria-labelledby="friendsTitle">
@@ -436,12 +458,16 @@ footer a { color: inherit; }
       <dd><b>Blue: a Christmas Miracle.</b> Every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. It turns blue, counts toward a bingo, and can't be changed.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
       <dd><b>Free square.</b> Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.</dd>
+      <dt><span class="swatch num" aria-hidden="true">⇄</span></dt>
+      <dd><b>Swaps.</b> Before you mark anything, you can swap up to 10 squares you don't like for new ones. During the movie, tap Trade 2 for 1 to give up two marked squares and replace one open square. Squares in a bingo, the blue miracle square and the free square can't be traded.</dd>
+      <dt><span class="swatch num" aria-hidden="true">12</span></dt>
+      <dd><b>Score.</b> One point for every square you mark (the free square doesn't count). When the movie ends, tap Movie's over: a bingo wins, and if nobody has one, the most squares marked wins.</dd>
       <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
       <dd><b>Card number.</b> The same number and style deal the same card on any phone. Share yours so a friend can play the very same card.</dd>
     </dl>
     <div class="styles">
-      <p><b>Small Town</b> cards are for the cozy made-for-TV Christmas romance, from the opening scene at a big-city desk to the kiss in the snow: inheriting the family inn, a red pickup truck, baking Christmas cookies, and a few rarer moments only these movies have, like a secret prince. Expect to fill a card.</p>
-      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: picking out a tree at the lot, a family argument at dinner, nods to famous classics, and rarer moments like green leaves on the trees in December. Nothing on a Big Screen card depends on watching one particular film.</p>
+      <p><b>Small Town</b> cards are for the cozy made-for-TV Christmas romance, from the opening in a big-city office to the kiss in the snow: inheriting a family business, a red pickup truck, baking Christmas cookies, lines like “This town grows on you,” and a few rarer moments only these movies have, like a secret prince. Expect to fill a card.</p>
+      <p><b>Big Screen</b> cards are for any holiday movie, from Elf to Die Hard: picking out a tree at the lot, a family argument at dinner, lines like “Merry Christmas, everybody!”, nods to famous classics, and rarer moments like green leaves on the trees in December. Nothing on a Big Screen card depends on watching one particular film.</p>
     </div>
   </section>
 
@@ -476,7 +502,11 @@ footer a { color: inherit; }
     </svg></span>
     <h2 id="toastTitle">Bingo!</h2>
     <p id="toastMsg"></p>
-    <button type="button" class="btn primary" id="toastOk">Back to the movie</button>
+    <div class="results" id="toastResults" hidden></div>
+    <div class="btnrow">
+      <button type="button" class="btn primary" id="toastOk">Back to the movie</button>
+      <button type="button" class="btn" id="toastAlt" hidden>Close</button>
+    </div>
   </div>
 </div>
 
@@ -488,8 +518,8 @@ footer a { color: inherit; }
   // ---- Small Town (internal name "classic"): the cozy made-for-TV Christmas romance ----
   // The formula: moments that turn up in nearly every one of these movies.
   const SMALL_TOWN = [
-    "Big-city career woman goes back to her hometown",
-    "Her boss calls on the big day",
+    "Main character heads back to their hometown",
+    "The boss calls at the worst time",
     "Family business is in trouble",
     "Developer wants to buy the town",
     "Hot cocoa with tiny marshmallows",
@@ -498,16 +528,16 @@ footer a { color: inherit; }
     "Cutting down a Christmas tree",
     "Cookie decorating montage",
     "Flour on someone's face",
-    "Love interest is a widower",
+    "Love interest has a sad past",
     "Kid plays matchmaker",
     "Ugly Christmas sweater",
     "Town tree lighting",
     "Almost-kiss gets interrupted",
-    "The boyfriend back in the city is a jerk",
-    "He's in flannel",
+    "The partner back in the city is all wrong",
+    "Main character wears flannel",
     "Cozy inn or B&B",
     "Decorating montage",
-    "Older stranger gives love advice",
+    "Someone gives love advice",
     "“The true meaning of Christmas”",
     "Sleigh or carriage ride",
     "Gingerbread house",
@@ -519,102 +549,115 @@ footer a { color: inherit; }
     "Reunited with high school sweetheart",
     "Caroling",
     "Mistletoe moment",
-    "He owns a tree farm",
+    "A Christmas tree farm",
     "Writing a letter to Santa",
-    "Ornament with a sad backstory",
+    "Ornament with a story behind it",
     "Obviously fake snow",
     "Chopping firewood",
     "Christmas pageant or play",
     "“I forgot how much I love Christmas”",
     "Coffee cup that is clearly empty",
     "Main character hates Christmas",
-    "She runs a bakery",
+    "Main character runs a bakery or shop",
     "Dog in a Christmas sweater",
     "Fake dating arrangement",
     "Runs through town to stop someone leaving",
     "Work laptop shut for good",
     "Gift-wrapping scene",
-    "Santa-ish guy winks at the end",
+    "Someone Santa-like shows up",
     "Town festival needs saving",
     "Matching pajamas",
     "Holiday-pun business name",
-    "She spills coffee on him",
-    "Meet-cute collision on the sidewalk",
+    "Someone spills a drink on someone",
+    "Meet-cute run-in",
     "Gazebo covered in lights",
-    "He's a carpenter or handyman",
-    "Stringing popcorn or cranberries",
-    "Diner where everyone knows her name",
-    "Mom asks when she's settling down",
-    "Best friend exists only to give advice",
-    "Heels in the snow",
-    "She wears a red coat",
+    "Main character is handy with tools",
+    "Homemade decorations",
+    "Local diner where everyone knows each other",
+    "Family asks about the main character's love life",
+    "Best friend gives advice",
+    "Wrong shoes for the snow",
+    "Main character wears a red coat",
     "Building a snowman",
     "Choosing to stay in the small town",
     "Turns down the big promotion",
     "Christmas market stroll",
     "Roasting chestnuts or s'mores",
     "Late-night talk by the fireplace",
-    "Mayor runs the festival",
-    "Childhood photo of the couple together",
-    "Kid is sad about a missing parent",
-    "He sings or plays guitar",
-    "Pine-cone or wreath craft",
-    "Tree topper placed together",
-    "Snow starts as soon as they kiss",
+    "The mayor shows up",
+    "Old photo from the past",
+    "A kid misses a parent",
+    "Main character sings or plays music",
+    "Holiday craft project",
+    "Putting the star on top of the tree",
+    "Snow arrives at the perfect moment",
     "Shopping montage on Main Street",
     "Overheard half a conversation",
-    "Ice skating rink in the town square",
-    "Car breaks down outside town",
-    "Red and green outfits on the couple",
-    "He has a beard and a golden retriever",
-    "She asks, “What are you doing here?”",
-    "She inherits an inn, bakery or tree farm",
-    "He drives a red pickup truck",
+    "Ice skating",
+    "Car trouble",
+    "Matching Christmas colors",
+    "A big friendly dog",
+    "“What are you doing here?”",
+    "Main character inherits a family business or home",
+    "Main character drives a red pickup truck",
     "Picking out a tree at a tree lot",
-    "Opens with her at a desk in a big-city office",
+    "Opens in a big-city office",
     "Baking Christmas cookies",
-    "Tearful memory of a loved one"
+    "Tearful memory of a loved one",
+    "“You're not from around here, are you?”",
+    "“I haven't been home in years”",
+    "“I have to get back to the city”",
+    "“This town grows on you”",
+    "“It's tradition!”",
+    "“It's not about the presents”",
+    "“Christmas is about family”",
+    "“I'm not really a Christmas person”",
+    "“What are your plans for Christmas?”",
+    "“Maybe it's the Christmas magic”",
+    "“Some things are worth staying for”",
+    "“You can't cancel Christmas!”",
+    "“Welcome home”"
   ];
   // Rarer moments that still only happen in these romances.
   const SMALL_TOWN_MORE = [
-    "Someone named Holly, Noel, Nick, Carol or Joy",
+    "Someone has a Christmas name",
     "Secret prince or royal",
-    "Love rival is a lawyer",
+    "Love rival has a fancy job",
     "Chili or pie contest",
-    "He's connected to the North Pole",
-    "No cell signal, and she grows to love it",
+    "Main character is secretly connected to Santa",
+    "No cell signal",
     "Snow globe matters to the plot",
-    "90s sitcom star cameo",
-    "First kiss in the last 5 minutes",
+    "Familiar TV face in a small role",
+    "First kiss near the very end",
     "Family tradition with a name",
-    "Toy drive is short on toys",
-    "She's writing an article about the town",
+    "A charity drive needs help",
+    "Main character is writing a story about the town",
     "Old letter found in the attic",
-    "Twin or lookalike swap",
-    "Event planner hired for the festival",
+    "Mistaken identity or swap",
+    "Someone is hired to plan an event",
     "Christmas wedding",
     "City ex shows up in town",
     "Snowman-building contest",
     "Gala with a gown reveal",
     "“One year later” epilogue",
-    "He's secretly rich",
-    "Hanukkah gets one line",
-    "Character is a toy designer",
+    "Main character is secretly rich",
+    "Another holiday gets a mention",
+    "Main character has a dream job",
     "Mean girl from high school is back",
-    "Bakery with a secret family recipe",
-    "Love interest's name is Chase, Jake or Ben",
+    "A secret family recipe",
+    "Love interest has a one-syllable name",
     "Horse-drawn hayride",
     "Christmas cookie exchange",
-    "Lighthouse decorated for Christmas",
-    "Celebrity hides out in the small town",
-    "Video call with the boss mid-snowball fight",
+    "A town landmark gets decorated",
+    "Someone famous comes to town",
+    "Work interrupts the fun",
     "Impromptu dance, just the two of them",
     "Parent hid a letter or gift for years",
-    "Speed-run engagement after one week",
-    "His ex is also in town",
-    "Recipe card in Grandma's handwriting",
-    "Character cries over a nutcracker",
-    "Advent calendar with clues",
+    "A proposal at the end",
+    "A rival for someone's heart",
+    "Handwritten note from a loved one",
+    "Someone tears up over an old keepsake",
+    "Advent calendar",
     "Mistletoe hung by a meddling relative"
   ];
 
@@ -670,7 +713,18 @@ footer a { color: inherit; }
     "Church bells ringing",
     "Last-minute gift shopping",
     "Happy tears",
-    "Picking out a tree at a tree lot"
+    "Picking out a tree at a tree lot",
+    "“Merry Christmas, everybody!”",
+    "“Ho ho ho!”",
+    "“It's the most wonderful time of the year”",
+    "“Christmas is canceled”",
+    "“You'll ruin Christmas!”",
+    "“I believe!”",
+    "“No peeking until Christmas morning”",
+    "“We're having a normal family Christmas”",
+    "“Home for the holidays”",
+    "“Peace on Earth”",
+    "“Is it Christmas yet?”"
   ];
   // Nods to famous holiday movies. Plain squares, like the rest of the everyday list.
   const MOVIES = [
@@ -709,44 +763,44 @@ footer a { color: inherit; }
     "Scrooge boss has a change of heart",
     "Slips off a ladder hanging lights",
     "Grandpa tells a dad joke",
-    "Jukebox plays a Christmas song",
-    "Earmuffs worn indoors",
-    "Candy cane stirring a drink",
+    "An old Christmas song plays",
+    "Winter gear worn indoors",
+    "Candy canes",
     "“It's a Christmas miracle!”",
     "Someone falls into a snowbank",
     "Visible palm tree",
     "Christmas tree falls over",
     "Mall Santa turns out to be real",
-    "Ice fishing or frozen pond scene",
+    "Frozen pond or lake",
     "Puppy as a Christmas gift",
-    "Radio DJ dedicates a song",
+    "A song dedication",
     "Someone plays piano at a party",
     "Fruitcake joke",
     "Nobody wears a hat in a blizzard",
     "Ending set at the airport or bus station",
     "Ghost of a relative helps out",
-    "Count of days until Christmas on screen",
-    "Someone sneaks in a back way to save the day",
+    "Days-until-Christmas countdown",
+    "Sneaking around",
     "Someone kicks off their shoes to unwind",
     "Office holiday party",
-    "Kid races through a crowd to deliver a message",
+    "A race against the clock",
     "A gift that clearly wasn't the one they hoped for",
-    "Has-been singer gets a holiday comeback",
+    "A holiday concert or show",
     "The grumpy neighbor turns out to be kind",
     "A fake setup to fool someone",
-    "Someone yelps at their own reflection",
-    "Someone pictures how life would be without them",
+    "Someone screams in surprise",
+    "A dream or vision scene",
     "The whole town chips in to save someone",
     "Someone falls into water fully dressed",
     "A word gets hilariously mispronounced",
     "Kid bundled up like a marshmallow",
-    "Holiday dinner plans fall apart, takeout saves it",
+    "Holiday plans fall apart",
     "An animal gets loose in the house",
     "The holiday meal is a disaster",
     "Someone sings in the shower",
     "Someone calls out a fake Santa",
-    "A stack of letters changes everything",
-    "Pet wearing reindeer antlers",
+    "A letter changes everything",
+    "Pet in a holiday costume",
     "A gift causes total chaos",
     "Leftover Halloween decorations",
     "An outsider finds where they belong"
@@ -781,7 +835,7 @@ footer a { color: inherit; }
   // The public site. The artifact copy shares links here, since links to the artifact can't carry a card.
   const SITE_URL = "https://kempista.github.io/holiday/";
   const NAMES = ["Player 1", "Player 2"];
-  const KEY = "mistletoe-bingo-v11", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
+  const KEY = "mistletoe-bingo-v12", OLD_KEY = "mistletoe-bingo-v2", THEME_KEY = "mistletoe-theme";
 
   const $ = id => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -822,7 +876,7 @@ footer a { color: inherit; }
   function freshMarks() { const m = Array(25).fill(false); m[12] = true; return m; }
   function newPlayer(seed, name) { return { name, seed, marked: freshMarks(), miracle: null }; }
   // A fresh card for a player: no marks and no Christmas Miracle pick.
-  function resetCard(pl) { pl.marked = freshMarks(); pl.miracle = null; }
+  function resetCard(pl) { pl.marked = freshMarks(); pl.miracle = null; pl.swaps = {}; pl.preSwaps = 0; }
 
   // The hidden Christmas Miracle square: one of the 24 non-free squares, chosen by the card
   // number and style with its own random numbers, so dealing is unaffected. Must match the iOS app.
@@ -834,7 +888,8 @@ footer a { color: inherit; }
   function valid(s) {
     return s && MODES[s.mode] && Array.isArray(s.players) && s.players.length >= 1 && s.players.length <= 2
       && s.players.every(p => validSeed(p.seed) && Array.isArray(p.marked) && p.marked.length === 25
-        && (p.miracle == null || (Number.isInteger(p.miracle) && p.miracle >= 0 && p.miracle < 25 && p.miracle !== 12)))
+        && (p.miracle == null || (Number.isInteger(p.miracle) && p.miracle >= 0 && p.miracle < 25 && p.miracle !== 12))
+        && (p.swaps == null || (typeof p.swaps === "object" && Object.values(p.swaps).every(v => typeof v === "string"))))
       && (s.active === 0 || s.active === 1) && s.active < s.players.length;
   }
   function load() {
@@ -854,13 +909,27 @@ footer a { color: inherit; }
 
   let S = load();
   let cells = [];
-  const redeal = () => { cells = S.players.map(p => deal(p.seed, S.mode)); };
+  // A card is its deal plus any squares the player swapped out (position -> square id).
+  function itemFor(id) {
+    const tier = MODES[S.mode].tiers.find(t => t.id === id[0]);
+    const item = tier && tier.items[+id.slice(1)];
+    return item ? Object.assign({ id }, item) : null;
+  }
+  function cellsFor(pl) {
+    const c = deal(pl.seed, S.mode);
+    for (const [k, id] of Object.entries(pl.swaps || {})) { const it = itemFor(id); if (it && +k !== 12) c[+k] = it; }
+    return c;
+  }
+  const redeal = () => { cells = S.players.map(cellsFor); };
   redeal();
 
   const two = () => S.players.length === 2;
   const nameOf = i => (S.players[i].name || "").trim() || NAMES[i];
   const winsOf = i => LINES.filter(l => l.every(k => S.players[i].marked[k]));
   const markedOf = i => S.players[i].marked.filter(Boolean).length;
+  // Score: one point per marked square, not counting the free center (the blue miracle square counts).
+  const scoreOf = i => S.players[i].marked.filter((m, k) => m && k !== 12).length;
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
   const hasMarks = i => S.players[i].marked.some((m, k) => m && k !== 12);
   const anyMarks = () => S.players.some((_, i) => hasMarks(i));
   function unusedSeed(taken) { let n; do { n = randomSeed(); } while (taken.includes(n)); return n; }
@@ -873,7 +942,9 @@ footer a { color: inherit; }
     card.setAttribute("aria-label", two() ? nameOf(p) + "'s card" : "Bingo card");
     const wins = winsOf(p), winSet = new Set(wins.flat());
     const pl = S.players[p], picking = miraclePending(p);
+    const swapping = !picking && act && act.p === p ? act : null;
     if (picking) card.classList.add("picking");
+    if (swapping) card.classList.add("swapping");
 
     if (two()) {
       const head = document.createElement("div");
@@ -898,7 +969,33 @@ footer a { color: inherit; }
       bar.className = "miraclebar";
       bar.setAttribute("role", "status");
       bar.innerHTML = "<span><b>Christmas Miracle!</b> Tap any open square to mark it free. Your pick can't be changed.</span>";
-      card.append(bar);
+      card.insertBefore(bar, letters);
+    } else {
+      const left = MAX_PRE_SWAPS - (pl.preSwaps || 0);
+      let msg = null, label = null, onClick = null;
+      if (swapping && swapping.kind === "swap") {
+        msg = "<b>Swapping.</b> Tap squares to replace them with new ones. " + plural(left, "swap", "swaps") + " left.";
+        label = "Done"; onClick = () => { act = null; render(); };
+      } else if (swapping && swapping.kind === "trade") {
+        msg = swapping.give.length < 2
+          ? "<b>Trade 2 for 1.</b> Tap " + (2 - swapping.give.length) + " marked " + (swapping.give.length ? "square" : "squares") + " to give up."
+          : "<b>Trade 2 for 1.</b> Now tap an open square to replace it with a new one.";
+        label = "Cancel"; onClick = () => { act = null; render(); };
+      } else if (preSwapOpen(p)) {
+        msg = "<b>Before the movie starts,</b> you can swap up to " + MAX_PRE_SWAPS + " squares you don't like. " + plural(left, "swap", "swaps") + " left.";
+        label = "Swap squares"; onClick = () => { act = { kind: "swap", p }; render(); };
+      }
+      if (msg) {
+        const bar = document.createElement("div");
+        bar.className = "swapbar";
+        bar.setAttribute("role", "status");
+        const span = document.createElement("span"); span.innerHTML = msg;
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = swapping ? "btn" : "btn green"; btn.textContent = label;
+        btn.addEventListener("click", onClick);
+        bar.append(span, btn);
+        card.insertBefore(bar, letters);
+      }
     }
 
     const grid = document.createElement("div");
@@ -909,11 +1006,14 @@ footer a { color: inherit; }
       b.type = "button";
       b.id = "sq-" + p + "-" + i;
       const isMiracle = pl.miracle === i;
+      const pickable = picking ? !on : swapping ? swapTarget(p, i, swapping) : false;
+      const giving = swapping && swapping.kind === "trade" && swapping.give.includes(i);
       b.className = "sq" + (c.free ? " free" : "") + (on ? " on" : "") + (isMiracle ? " miracle" : "") + (winSet.has(i) ? " win" : "")
-        + (picking && !on ? " pickable" : "");
+        + (pickable ? " pickable" : "") + (giving ? " giving" : "") + (freshSquare === p + "-" + i ? " fresh" : "");
       b.setAttribute("aria-pressed", String(on));
       b.setAttribute("aria-label", (c.free ? "Free square: " : "") + c.t + (isMiracle ? ", Christmas Miracle free square" : "")
-        + (winSet.has(i) ? ", part of a bingo" : "") + (picking && !on ? ". Double-tap to mark it free" : ""));
+        + (winSet.has(i) ? ", part of a bingo" : "") + (picking && !on ? ". Double-tap to mark it free" : "")
+        + (giving ? ", chosen to give up" : "") + (swapping && pickable ? (swapping.kind === "swap" || swapping.give.length === 2 ? ". Double-tap to replace it" : ". Double-tap to give it up") : ""));
       const span = document.createElement("span");
       span.className = "txt";
       if (c.free) { span.innerHTML = "<small>Free</small>"; span.append(c.t); } else span.textContent = c.t;
@@ -925,8 +1025,16 @@ footer a { color: inherit; }
 
     const st = document.createElement("div");
     st.className = "status";
-    st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
+    st.innerHTML = '<span class="score">Score <b>' + scoreOf(p) + "</b></span>"
+      + "<span><strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
       + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
+    if (!picking && !swapping && tradeOpen(p)) {
+      const t = document.createElement("button");
+      t.type = "button"; t.className = "linkbtn"; t.textContent = "Trade 2 for 1";
+      t.setAttribute("aria-label", "Trade two marked squares for one new square");
+      t.addEventListener("click", () => { act = { kind: "trade", p, give: [] }; render(); });
+      st.append(t);
+    }
     card.append(st);
     return card;
   }
@@ -942,7 +1050,7 @@ footer a { color: inherit; }
       b.setAttribute("aria-pressed", String(S.active === p));
       b.innerHTML = '<span class="badge' + (p ? " two" : "") + '" aria-hidden="true">' + (p + 1) + "</span><span><b></b><small></small></span>";
       b.querySelector("b").textContent = nameOf(p);
-      b.querySelector("small").textContent = w + (w === 1 ? " bingo" : " bingos") + " · " + markedOf(p) + " marked";
+      b.querySelector("small").textContent = "Score " + scoreOf(p) + " · " + plural(w, "bingo", "bingos");
       b.addEventListener("click", () => { if (S.active !== p) { S.active = p; save(); render(); } });
       sb.append(b);
     });
@@ -1001,6 +1109,7 @@ footer a { color: inherit; }
   let zoomed = null;
   function openZoom(p, i) {
     if (miraclePending(p)) { useMiracle(p, i); return; }
+    if (act && act.p === p) { actTap(p, i); return; }
     const card = document.querySelector('.card[data-player="' + p + '"]');
     if (!card) return;
     const r = card.getBoundingClientRect();
@@ -1060,6 +1169,69 @@ footer a { color: inherit; }
   });
 
   // ---- Moves ----
+  // ---- Swaps and trades ----
+  // Before the movie (no squares marked yet) a player can swap up to MAX_PRE_SWAPS squares for new
+  // random ones. During the movie, two marked squares can be traded in to replace one open square.
+  const MAX_PRE_SWAPS = 10;
+  let act = null;           // { kind: "swap", p } or { kind: "trade", p, give: [indexes] }
+  let freshSquare = null;   // "p-i" of a square that was just replaced, to animate it once
+  function preSwapOpen(p) { return !hasMarks(p) && (S.players[p].preSwaps || 0) < MAX_PRE_SWAPS; }
+  // Squares that can be given up in a trade: marked, not free, not the miracle pick, not in a bingo.
+  function tradeable(p, i) {
+    const pl = S.players[p];
+    return pl.marked[i] && i !== 12 && i !== pl.miracle && !new Set(winsOf(p).flat()).has(i);
+  }
+  function tradeOpen(p) {
+    const pl = S.players[p];
+    if (miraclePending(p)) return false;
+    let give = 0, open = 0;
+    for (let i = 0; i < 25; i++) { if (tradeable(p, i)) give++; if (!pl.marked[i]) open++; }
+    return give >= 2 && open >= 1;
+  }
+  function swapTarget(p, i, a) {
+    if (i === 12) return false;
+    const on = S.players[p].marked[i];
+    if (a.kind === "swap") return !on;
+    return a.give.length < 2 ? tradeable(p, i) && !a.give.includes(i) : !on;
+  }
+  // Replaces the square at i with a random one from the same group that isn't on the card.
+  function swapOut(p, i) {
+    const cur = cells[p][i];
+    const tier = MODES[S.mode].tiers.find(t => t.id === cur.id[0]);
+    const onCard = new Set(cells[p].map(c => c.id));
+    const options = tier.items.map((_, k) => tier.id + k).filter(id => !onCard.has(id));
+    if (!options.length) return false;
+    const pl = S.players[p];
+    pl.swaps = pl.swaps || {};
+    pl.swaps[i] = options[Math.floor(Math.random() * options.length)];
+    cells[p] = cellsFor(pl);
+    freshSquare = p + "-" + i;
+    return true;
+  }
+  function actTap(p, i) {
+    const a = act, pl = S.players[p];
+    if (a.kind === "trade" && a.give.includes(i)) {   // tap again to change your mind
+      a.give = a.give.filter(g => g !== i); render(); return;
+    }
+    if (!swapTarget(p, i, a)) return;
+    if (a.kind === "swap") {
+      if (!preSwapOpen(p)) { act = null; render(); return; }
+      if (swapOut(p, i)) pl.preSwaps = (pl.preSwaps || 0) + 1;
+      if (!preSwapOpen(p)) act = null;
+    } else if (a.give.length < 2) {
+      a.give.push(i);
+    } else {
+      for (const g of a.give) pl.marked[g] = false;
+      swapOut(p, i);
+      act = null;
+    }
+    save();
+    render();
+    freshSquare = null;
+    const sq = $("sq-" + p + "-" + i);
+    if (sq) sq.focus({ preventScroll: true });
+  }
+
   // A player whose hidden square is marked but who hasn't picked yet must pick before anything else
   // happens on their card. The pick is permanent.
   function miraclePending(p) {
@@ -1103,6 +1275,8 @@ footer a { color: inherit; }
     $("toastEyebrow").hidden = !two();
     $("toastTitle").textContent = "Christmas Miracle!";
     $("toastCookie").hidden = true;
+    $("toastResults").hidden = true;
+    $("toastAlt").hidden = true;
     $("toastMsg").textContent = "You found this card's hidden miracle square. Pick any one open square to mark for free right now. It turns blue, counts toward a bingo, and can't be changed.";
     $("toastOk").textContent = "Pick a square";
     $("toastOk").className = "btn blue";
@@ -1144,6 +1318,8 @@ footer a { color: inherit; }
       : (n === 1 ? "You've earned a Christmas cookie!" : "That's " + n + " Christmas cookies earned!");
     $("toastMsg").append(prize);
     $("toastCookie").hidden = false;
+    $("toastResults").hidden = true;
+    $("toastAlt").hidden = true;
     document.body.classList.add("celebrating");
     $("toastOk").textContent = "Back to the movie";
     $("toastOk").className = "btn primary";
@@ -1152,10 +1328,61 @@ footer a { color: inherit; }
     if (navigator.vibrate) { try { navigator.vibrate([30, 40, 60]); } catch (e) {} }
     burst(true);
   }
-  const closeToast = () => { $("overlay").hidden = true; document.body.classList.remove("celebrating"); };
-  $("toastOk").addEventListener("click", closeToast);
+  const closeToast = () => { $("overlay").hidden = true; document.body.classList.remove("celebrating"); toastAction = null; };
+  let toastAction = null;   // what the primary button does, when it does more than close
+  $("toastOk").addEventListener("click", () => { const f = toastAction; closeToast(); if (f) f(); });
+  $("toastAlt").addEventListener("click", closeToast);
+
+  // ---- Final scores ----
+  // A bingo beats no bingo; more bingos beat fewer; then the most squares marked wins.
+  function ranking() {
+    return S.players.map((_, p) => ({ p, bingos: winsOf(p).length, score: scoreOf(p) }))
+      .sort((a, b) => b.bingos - a.bingos || b.score - a.score);
+  }
+  function showFinal() {
+    const r = ranking(), top = r[0];
+    $("toastEyebrow").textContent = "Final score";
+    $("toastEyebrow").hidden = false;
+    $("toastCookie").hidden = true;
+    const list = $("toastResults");
+    list.textContent = "";
+    if (two()) {
+      const tie = r[1].bingos === top.bingos && r[1].score === top.score;
+      $("toastTitle").textContent = tie ? "It's a tie!" : nameOf(top.p) + " wins!";
+      $("toastMsg").textContent = tie
+        ? "Same bingos and same squares marked. Split the cookies."
+        : (top.bingos > 0
+          ? "Most bingos wins: " + plural(top.bingos, "bingo", "bingos") + " and " + plural(top.score, "square", "squares") + " marked."
+          : "Nobody got a bingo, so the most squares marked wins: " + plural(top.score, "square", "squares") + ".");
+      r.forEach((x, i) => {
+        const row = document.createElement("div");
+        if (i === 0 && !tie) row.className = "lead";
+        const a = document.createElement("span"); a.textContent = nameOf(x.p);
+        const b = document.createElement("span"); b.textContent = "Score " + x.score + " · " + plural(x.bingos, "bingo", "bingos");
+        row.append(a, b); list.append(row);
+      });
+      list.hidden = false;
+      $("toastOk").textContent = "Back to the movie";
+      $("toastOk").className = "btn primary";
+      $("toastAlt").hidden = true;
+      toastAction = null;
+    } else {
+      $("toastTitle").textContent = "That's a wrap!";
+      $("toastMsg").textContent = "You marked " + plural(top.score, "square", "squares") + " and got " + plural(top.bingos, "bingo", "bingos")
+        + ". Compare with your friends: a bingo wins, and if nobody has one, the most squares marked wins.";
+      list.hidden = true;
+      $("toastOk").textContent = "Share my score";
+      $("toastOk").className = "btn green";
+      $("toastAlt").textContent = "Close";
+      $("toastAlt").hidden = false;
+      toastAction = () => share(true);
+    }
+    $("overlay").hidden = false;
+    $("toastOk").focus();
+  }
+  $("finalBtn").addEventListener("click", showFinal);
   $("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeToast(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeZoom(); closeToast(); hideConfirm(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (act) { act = null; render(); } closeZoom(); closeToast(); hideConfirm(); } });
 
   // In-page confirmation for anything that clears marks.
   let pending = null;
@@ -1171,7 +1398,7 @@ footer a { color: inherit; }
   $("confirmYes").addEventListener("click", () => { const f = pending; hideConfirm(); if (f) f(); });
   $("confirmNo").addEventListener("click", hideConfirm);
 
-  function refresh() { redeal(); save(); render(); }
+  function refresh() { act = null; redeal(); save(); render(); }
 
   $("newCard").addEventListener("click", () => ask(anyMarks(),
     two() ? "Deal new cards for both players? Marks will be cleared." : "Deal a new card? Your marks will be cleared.",
@@ -1234,20 +1461,27 @@ footer a { color: inherit; }
     u.searchParams.set("style", S.mode);
     return u.toString();
   }
-  $("shareBtn").addEventListener("click", async () => {
+  async function share(withScore) {
     const movie = S.movie.trim();
     const watching = movie ? " during " + movie : "";
     const link = shareLink(S.active);
-    const cardsText = two()
-      ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
-      : "I'm on card " + pad(S.players[0].seed);
-    const text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + (S.mode === "deep" ? "Big Screen" : "Small Town") + ").";
+    const style = S.mode === "deep" ? "Big Screen" : "Small Town";
+    let text;
+    if (withScore) {
+      text = "My Mistletoe Movie Bingo score" + watching + ": " + plural(scoreOf(S.active), "square", "squares") + " marked and "
+        + plural(winsOf(S.active).length, "bingo", "bingos") + " on card " + pad(S.players[S.active].seed) + " (" + style + "). What did you get?";
+    } else {
+      const cardsText = two()
+        ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
+        : "I'm on card " + pad(S.players[0].seed);
+      text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + style + ").";
+    }
     if (navigator.share && !ARTIFACT) {
       try { await navigator.share({ title: "Mistletoe Movie Bingo", text, url: link }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     const full = text + " " + link;
-    const btn = $("shareBtn"), label = btn.textContent;
+    const btn = withScore ? $("finalBtn") : $("shareBtn"), label = btn.textContent;
     try {
       await navigator.clipboard.writeText(full);
       btn.textContent = "Link copied";
@@ -1255,7 +1489,8 @@ footer a { color: inherit; }
     } catch (e) {
       $("shareText").value = full; $("shareText").hidden = false; $("shareText").select();
     }
-  });
+  }
+  $("shareBtn").addEventListener("click", () => share(false));
 
   // Opening a shared link: ?card=0350&style=deep
   function readLink() {

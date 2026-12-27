@@ -21,6 +21,7 @@ struct BingoGridView: View {
         let game = store.game(for: player)
         let winners = game.winningSquares
         let picking = game.miraclePending
+        let action = picking ? nil : store.action.flatMap { $0.player == player ? $0 : nil }
         let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: 5)
 
         VStack(spacing: 4) {
@@ -41,8 +42,11 @@ struct BingoGridView: View {
                         isMarked: game.marked[index],
                         isWinner: winners.contains(index),
                         isMiracle: game.miracle == index,
-                        isPickable: picking && !game.marked[index],
-                        isDimmed: picking && game.marked[index],
+                        isPickable: Self.isTarget(index, game: game, action: action, picking: picking),
+                        isDimmed: (picking || action != nil) && !Self.isTarget(index, game: game, action: action, picking: picking)
+                            && !Self.isGiving(index, action: action),
+                        isGiving: Self.isGiving(index, action: action),
+                        pickColor: action == nil ? Theme.miracle : Theme.pine,
                         labelSize: labelSize
                     ) {
                         onSelect(index)
@@ -52,6 +56,25 @@ struct BingoGridView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .sensoryFeedback(.selection, trigger: game.marked)
+    }
+
+    /// While picking a miracle square, swapping or trading, the squares that can be tapped.
+    private static func isTarget(_ index: Int, game: BingoGame, action: CardAction?, picking: Bool) -> Bool {
+        guard index != BingoDeck.freeIndex else { return false }
+        switch action {
+        case .swap?:
+            return !game.marked[index]
+        case .trade(_, let give)?:
+            return give.count < 2 ? game.isTradeable(index) && !give.contains(index) : !game.marked[index]
+        case nil:
+            return picking && !game.marked[index]
+        }
+    }
+
+    /// Squares chosen to give up in a trade.
+    private static func isGiving(_ index: Int, action: CardAction?) -> Bool {
+        if case .trade(_, let give)? = action { return give.contains(index) }
+        return false
     }
 }
 
@@ -64,6 +87,9 @@ struct SquareView: View {
     /// While a Christmas Miracle is being used, open squares are outlined and marked ones dimmed.
     var isPickable = false
     var isDimmed = false
+    /// Chosen to give up in a trade.
+    var isGiving = false
+    var pickColor: Color = Theme.miracle
     let labelSize: CGFloat
     let action: () -> Void
 
@@ -79,8 +105,14 @@ struct SquareView: View {
 
                 if isPickable {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Theme.miracle, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .strokeBorder(pickColor, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
                         .padding(4)
+                }
+
+                if isGiving {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Theme.berry, lineWidth: 3)
+                        .padding(3)
                 }
 
                 if isMarked {
@@ -105,7 +137,9 @@ struct SquareView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isMarked)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isMarked ? .isSelected : [])
-        .accessibilityHint(isPickable ? "Double-tap to mark it free with your Christmas Miracle" : "Double-tap to open it larger")
+        .accessibilityHint(isGiving ? "Chosen to give up. Double-tap to change your mind"
+                           : isPickable ? (pickColor == Theme.miracle ? "Double-tap to mark it free with your Christmas Miracle" : "Double-tap to choose it")
+                           : "Double-tap to open it larger")
     }
 
     @ViewBuilder

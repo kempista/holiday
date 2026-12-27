@@ -15,17 +15,17 @@ final class DeckTests: XCTestCase {
 
     func testSmallTownCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 1225, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["t20","u21","t67","t43","t47","t38","u0","t10","t50","t74","t29","t58","free","t83","u33","t70","t71","u4","u3","t51","t35","t41","t73","u15","t77"])
+        XCTAssertEqual(ids, ["t67","t87","u32","t85","u26","t62","t44","t12","u1","t13","t28","t95","free","t77","t7","u2","t33","t20","t82","u34","u12","t76","t61","t79","t66"])
     }
 
     func testBigScreenCardMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 42, mode: .deep).map(\.id)
-        XCTAssertEqual(ids, ["r0","b62","b6","r5","r47","b73","b5","r31","r39","r45","b32","b68","free","r34","b50","b35","b2","r11","r28","r38","r14","r32","b30","b33","b7"])
+        XCTAssertEqual(ids, ["r16","b29","r27","r32","b4","b49","b7","r1","b76","r45","r18","r22","free","b55","r48","r7","b28","b65","b80","b48","r4","r30","b26","r39","b56"])
     }
 
     func testHighestCardNumberMatchesWebVersion() {
         let ids = BingoDeck.deal(seed: 9999, mode: .classic).map(\.id)
-        XCTAssertEqual(ids, ["t47","u35","t24","t61","t51","u12","u17","t9","t21","t67","t34","t25","free","u32","t26","u27","t62","t19","t85","t28","t5","t3","t10","u31","t58"])
+        XCTAssertEqual(ids, ["t91","t77","t32","t70","t29","t58","t34","u26","t75","u30","u22","u16","free","t61","t63","u28","t33","t47","t80","t73","t50","t6","u34","t1","t98"])
     }
 
     func testEveryCardHas24UniqueSquaresAndFreeCenter() {
@@ -48,9 +48,9 @@ final class DeckTests: XCTestCase {
         let deep = Squares.bigScreen + Squares.movieNods + Squares.bigScreenRare
         XCTAssertEqual(Set(classic).count, classic.count)
         XCTAssertEqual(Set(deep).count, deep.count)
-        XCTAssertEqual(Squares.smallTown.count, 86)
+        XCTAssertEqual(Squares.smallTown.count, 99)
         XCTAssertEqual(Squares.smallTownMore.count, 39)
-        XCTAssertEqual(Squares.bigScreen.count, 50)
+        XCTAssertEqual(Squares.bigScreen.count, 61)
         XCTAssertEqual(Squares.movieNods.count, 24)
         XCTAssertEqual(Squares.bigScreenRare.count, 49)
     }
@@ -495,5 +495,152 @@ final class MiracleStoreTests: XCTestCase {
         XCTAssertNil(store.miracleOffer)
         XCTAssertNil(store.game.miracle)
         XCTAssertFalse(store.game.miraclePending)
+    }
+}
+
+final class ScoreTests: XCTestCase {
+    private func session(_ marks: [[Int]]) -> BingoSession {
+        var players: [Player] = []
+        for (i, squares) in marks.enumerated() {
+            var game = BingoGame.fresh(seed: 100 + i, mode: .classic)
+            for s in squares { game.toggle(s) }
+            players.append(Player(name: "P\(i + 1)", game: game))
+        }
+        return BingoSession(players: players, activePlayer: 0)
+    }
+
+    func testScoreCountsMarkedSquaresButNotTheFreeSquare() {
+        var game = BingoGame.fresh(seed: 5, mode: .classic)
+        XCTAssertEqual(game.score, 0)
+        game.toggle(0); game.toggle(24)
+        XCTAssertEqual(game.score, 2)
+    }
+
+    func testMostSquaresWinsWhenNobodyHasABingo() {
+        let r = FinalResults(session([[0, 6], [0, 6, 8]]))
+        XCTAssertEqual(r.leader.player, 1)
+        XCTAssertFalse(r.isTie)
+    }
+
+    func testABingoBeatsMoreSquares() {
+        let r = FinalResults(session([[0, 1, 2, 3, 4], [5, 7, 9, 15, 17, 19, 21]]))
+        XCTAssertEqual(r.leader.player, 0)
+        XCTAssertEqual(r.leader.bingos, 1)
+    }
+
+    func testSameBingosAndSquaresIsATie() {
+        let r = FinalResults(session([[0, 6], [1, 7]]))
+        XCTAssertTrue(r.isTie)
+    }
+}
+
+
+/// A repeatable random number generator for swap tests.
+private struct TestRNG: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+final class SwapTests: XCTestCase {
+    func testUpToTenSwapsBeforeTheMovie() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 1)
+        let before = game.cells
+        for i in 0..<10 { XCTAssertTrue(game.preSwap(i, using: &rng)) }
+        XCTAssertFalse(game.preSwapOpen)
+        XCTAssertFalse(game.preSwap(10, using: &rng))
+        let after = game.cells
+        XCTAssertEqual(Set(after.map(\.id)).count, 25)              // still no duplicates
+        for i in 0..<10 {
+            XCTAssertNotEqual(after[i].id, before[i].id)
+            XCTAssertEqual(after[i].id.first, before[i].id.first)    // same list as the square it replaced
+        }
+        XCTAssertEqual(Array(after[10...]).map(\.id), Array(before[10...]).map(\.id))
+    }
+
+    func testMarkingASquareEndsPreMovieSwaps() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 2)
+        XCTAssertTrue(game.preSwapOpen)
+        game.toggle(3)
+        XCTAssertFalse(game.preSwapOpen)
+        XCTAssertFalse(game.preSwap(5, using: &rng))
+    }
+
+    func testTradeGivesUpTwoMarkedSquaresForOneNewSquare() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 3)
+        for i in [0, 6, 13] { game.toggle(i) }
+        XCTAssertTrue(game.tradeOpen)
+        let old24 = game.cells[24].id
+        XCTAssertTrue(game.trade(give: [0, 6], replace: 24, using: &rng))
+        XCTAssertFalse(game.marked[0])
+        XCTAssertFalse(game.marked[6])
+        XCTAssertTrue(game.marked[13])
+        XCTAssertNotEqual(game.cells[24].id, old24)
+        XCTAssertEqual(game.score, 1)
+    }
+
+    func testBingoSquaresCantBeTraded() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 4)
+        for i in [0, 1, 2, 3, 4, 6, 8] { game.toggle(i) }
+        XCTAssertFalse(game.isTradeable(0))
+        XCTAssertFalse(game.trade(give: [0, 6], replace: 24, using: &rng))
+        XCTAssertTrue(game.trade(give: [6, 8], replace: 24, using: &rng))
+        XCTAssertEqual(game.winningLines.count, 1)
+    }
+
+    func testSwapsAreSavedAndOldSavesStillLoad() throws {
+        var game = BingoGame.fresh(seed: 77, mode: .deep)
+        var rng = TestRNG(state: 5)
+        game.preSwap(4, using: &rng)
+        let decoded = try JSONDecoder().decode(BingoGame.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(decoded.cells, game.cells)
+        XCTAssertEqual(decoded.preSwapsLeft, BingoDeck.maxPreSwaps - 1)
+
+        let old = #"{"seed":77,"mode":"deep","marked":[false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false],"movie":""}"#
+        let legacy = try JSONDecoder().decode(BingoGame.self, from: Data(old.utf8))
+        XCTAssertNil(legacy.swaps)
+        XCTAssertEqual(legacy.preSwapsLeft, BingoDeck.maxPreSwaps)
+    }
+}
+
+@MainActor
+final class SwapStoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "MovieBingoSwapTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testSwappingAndTradingThroughTheStore() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)
+        store.action = .swap(player: 0)
+        let old = store.cells(for: 0)[2].id
+        store.actionTap(2, player: 0)
+        XCTAssertNotEqual(store.cells(for: 0)[2].id, old)
+
+        store.action = nil
+        for i in [0, 6, 13] { store.toggle(i) }
+        store.action = .trade(player: 0, give: [])
+        store.actionTap(0, player: 0)
+        store.actionTap(6, player: 0)
+        XCTAssertEqual(store.action, .trade(player: 0, give: [0, 6]))
+        store.actionTap(24, player: 0)
+        XCTAssertNil(store.action)
+        XCTAssertEqual(store.game.score, 1)
+
+        let relaunched = GameStore(defaults: defaults)
+        XCTAssertEqual(relaunched.cells(for: 0), store.cells(for: 0))
     }
 }

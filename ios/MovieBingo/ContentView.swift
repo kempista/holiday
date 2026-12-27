@@ -55,6 +55,20 @@ struct ContentView: View {
                         .zIndex(5)
                 }
 
+                if store.showingFinal {
+                    FinalScoreView(
+                        results: FinalResults(store.session),
+                        names: store.session.players.indices.map { store.name(for: $0) },
+                        isTwoPlayer: store.isTwoPlayer,
+                        shareText: scoreShareText
+                    ) {
+                        withAnimation(.easeOut(duration: 0.2)) { store.showingFinal = false }
+                    }
+                    .padding(.leading, split.map { $0.leading + $0.gap } ?? 0)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
+                    .zIndex(4)
+                }
+
                 if let player = store.miracleOffer, store.celebration == nil {
                     MiracleOfferView(
                         playerName: store.isTwoPlayer ? store.name(for: player) : nil,
@@ -359,6 +373,12 @@ struct ContentView: View {
         }
         .toggleStyle(.button)
         .buttonStyle(PillButtonStyle(filled: keepScreenOn, fill: Theme.pine))
+
+        Button { withAnimation(.easeOut(duration: 0.2)) { store.showingFinal = true } } label: {
+            Label("Movie's over", systemImage: "flag.checkered")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(PillButtonStyle(filled: true, fill: Theme.pine))
     }
 
     /// The main way to play together: everyone on their own phone, sharing card numbers.
@@ -424,6 +444,15 @@ struct ContentView: View {
 
     private var cardNumberPromptTitle: String {
         store.isTwoPlayer ? "Card number for \(store.name(for: store.activePlayer))" : "Play a card number"
+    }
+
+    /// The solo end-of-movie message, to compare with friends on their own phones.
+    private var scoreShareText: String {
+        let movie = store.movie.trimmingCharacters(in: .whitespacesAndNewlines)
+        let watching = movie.isEmpty ? "" : " during \(movie)"
+        let game = store.game
+        let bingos = game.winningLines.count
+        return "My Mistletoe Movie Bingo score\(watching): \(game.score) \(game.score == 1 ? "square" : "squares") marked and \(bingos) \(bingos == 1 ? "bingo" : "bingos") on card \(game.cardNumberText) (\(store.mode.title)). What did you get?"
     }
 
     private var shareText: String {
@@ -599,20 +628,49 @@ struct CardView: View {
 
             if game.miraclePending {
                 MiracleBar()
+            } else if let action = store.action, action.player == player {
+                SwapBar(action: action, swapsLeft: game.preSwapsLeft) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { store.action = nil }
+                }
+            } else if game.preSwapOpen {
+                SwapBar(action: nil, swapsLeft: game.preSwapsLeft) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { store.action = .swap(player: player) }
+                }
             }
 
             BingoGridView(player: player) { index in
                 if game.miraclePending {
                     store.useMiracle(on: index, player: player)
+                } else if store.action?.player == player {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+                        store.actionTap(index, player: player)
+                    }
                 } else {
                     withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { zoomed = index }
                 }
             }
 
             HStack(spacing: 10) {
-                Text("\(game.markedCount) of 25 · \(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Score")
+                    Text("\(game.score)")
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.berry)
+                        .monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Score \(game.score)")
+                Text("\(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
                     .monospacedDigit()
                 Spacer(minLength: 4)
+                if store.action?.player != player && game.tradeOpen {
+                    Button("Trade 2 for 1") {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { store.action = .trade(player: player, give: []) }
+                    }
+                    .font(Theme.body(.footnote, weight: .semibold))
+                    .foregroundStyle(Theme.pine)
+                    .accessibilityLabel("Trade two marked squares for one new square")
+                }
                 Text("CARD \(game.cardNumberText)")
                     .font(.system(.footnote, design: .monospaced, weight: .medium))
                     .accessibilityLabel("Card number \(game.seed)")
@@ -706,7 +764,7 @@ struct Scoreboard: View {
                         .font(Theme.body(.subheadline, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .lineLimit(1)
-                    Text("\(bingos) \(bingos == 1 ? "bingo" : "bingos") · \(game.markedCount) marked")
+                    Text("Score \(game.score) · \(bingos) \(bingos == 1 ? "bingo" : "bingos")")
                         .font(Theme.body(.caption))
                         .foregroundStyle(Theme.muted)
                         .monospacedDigit()
@@ -726,7 +784,7 @@ struct Scoreboard: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(store.name(for: p)), \(bingos) bingos, \(game.markedCount) marked")
+        .accessibilityLabel("\(store.name(for: p)), score \(game.score), \(bingos) bingos")
         .accessibilityHint(selected ? "Showing this card" : "Double-tap to show this card")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
