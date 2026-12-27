@@ -17,7 +17,7 @@ final class GameStore {
     @ObservationIgnored private var linesBeforeMiracle: [Int: Int] = [:]
 
     @ObservationIgnored private let defaults: UserDefaults
-    static let storageKey = "mistletoe-bingo-v11"
+    static let storageKey = "mistletoe-bingo-v12"
     /// Version 1.0 saved a single card under this key; it is read once and moved over.
     static let legacyStorageKey = "mistletoe-bingo-v2"
 

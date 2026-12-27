@@ -27,9 +27,9 @@ struct KeyPanel: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 (Text("Small Town").bold().foregroundColor(Theme.ink)
-                 + Text(" cards are for the cozy made-for-TV Christmas romance, from the opening scene at a big-city desk to the kiss in the snow: inheriting the family inn, a red pickup truck, baking Christmas cookies, and a few rarer moments only these movies have, like a secret prince. Expect to fill a card."))
+                 + Text(" cards are for the cozy made-for-TV Christmas romance, from the opening in a big-city office to the kiss in the snow: inheriting a family business, a red pickup truck, baking Christmas cookies, lines like “This town grows on you,” and a few rarer moments only these movies have, like a secret prince. Expect to fill a card."))
                 (Text("Big Screen").bold().foregroundColor(Theme.ink)
-                 + Text(" cards are for any holiday movie, from Elf to Die Hard: picking out a tree at the lot, a family argument at dinner, nods to famous classics, and rarer moments like green leaves on the trees in December. Nothing on a Big Screen card depends on watching one particular film."))
+                 + Text(" cards are for any holiday movie, from Elf to Die Hard: picking out a tree at the lot, a family argument at dinner, lines like “Merry Christmas, everybody!”, nods to famous classics, and rarer moments like green leaves on the trees in December. Nothing on a Big Screen card depends on watching one particular film."))
             }
             .font(Theme.body(.subheadline))
             .foregroundStyle(Theme.muted)
