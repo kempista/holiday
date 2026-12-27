@@ -14,6 +14,8 @@ final class GameStore {
     var miracleOffer: Int?
     /// True while the end-of-movie scores are showing.
     var showingFinal = false
+    /// Swapping squares before the movie, or trading two marked squares for a new one.
+    var action: CardAction?
     /// Bingo count just before each player marked their hidden square, so a line it made is
     /// celebrated once the free pick is chosen.
     @ObservationIgnored private var linesBeforeMiracle: [Int: Int] = [:]
@@ -115,6 +117,7 @@ final class GameStore {
         celebration = nil
         miracleOffer = nil
         linesBeforeMiracle = [:]
+        action = nil
         save()
     }
 
@@ -164,7 +167,36 @@ final class GameStore {
         celebration = nil
         miracleOffer = nil
         linesBeforeMiracle = [:]
+        action = nil
         save()
+    }
+
+    // MARK: Swaps and trades
+
+    /// Routes a tap on a square while swapping or trading.
+    func actionTap(_ index: Int, player: Int) {
+        guard let action, action.player == player, session.players.indices.contains(player) else { return }
+        var rng = SystemRandomNumberGenerator()
+        switch action {
+        case .swap:
+            if session.players[player].game.preSwap(index, using: &rng) {
+                cells[player] = session.players[player].game.cells
+                if !session.players[player].game.preSwapOpen { self.action = nil }
+                save()
+            }
+        case .trade(_, let give):
+            if give.contains(index) {
+                self.action = .trade(player: player, give: give.filter { $0 != index })
+            } else if give.count < 2 {
+                if session.players[player].game.isTradeable(index) {
+                    self.action = .trade(player: player, give: give + [index])
+                }
+            } else if session.players[player].game.trade(give: give, replace: index, using: &rng) {
+                cells[player] = session.players[player].game.cells
+                self.action = nil
+                save()
+            }
+        }
     }
 
     private func refreshCells() {
@@ -190,5 +222,20 @@ final class GameStore {
             return .solo(old)
         }
         return .solo(.random())
+    }
+}
+
+
+/// What a player is doing to their card besides marking squares.
+enum CardAction: Equatable, Sendable {
+    /// Swapping squares before the movie starts.
+    case swap(player: Int)
+    /// Trading in two marked squares (`give`) to replace one open square.
+    case trade(player: Int, give: [Int])
+
+    var player: Int {
+        switch self {
+        case .swap(let p), .trade(let p, _): p
+        }
     }
 }

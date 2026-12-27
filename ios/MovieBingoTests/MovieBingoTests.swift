@@ -534,3 +534,113 @@ final class ScoreTests: XCTestCase {
     }
 }
 
+
+/// A repeatable random number generator for swap tests.
+private struct TestRNG: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+final class SwapTests: XCTestCase {
+    func testUpToTenSwapsBeforeTheMovie() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 1)
+        let before = game.cells
+        for i in 0..<10 { XCTAssertTrue(game.preSwap(i, using: &rng)) }
+        XCTAssertFalse(game.preSwapOpen)
+        XCTAssertFalse(game.preSwap(10, using: &rng))
+        let after = game.cells
+        XCTAssertEqual(Set(after.map(\.id)).count, 25)              // still no duplicates
+        for i in 0..<10 {
+            XCTAssertNotEqual(after[i].id, before[i].id)
+            XCTAssertEqual(after[i].id.first, before[i].id.first)    // same list as the square it replaced
+        }
+        XCTAssertEqual(Array(after[10...]).map(\.id), Array(before[10...]).map(\.id))
+    }
+
+    func testMarkingASquareEndsPreMovieSwaps() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 2)
+        XCTAssertTrue(game.preSwapOpen)
+        game.toggle(3)
+        XCTAssertFalse(game.preSwapOpen)
+        XCTAssertFalse(game.preSwap(5, using: &rng))
+    }
+
+    func testTradeGivesUpTwoMarkedSquaresForOneNewSquare() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 3)
+        for i in [0, 6, 13] { game.toggle(i) }
+        XCTAssertTrue(game.tradeOpen)
+        let old24 = game.cells[24].id
+        XCTAssertTrue(game.trade(give: [0, 6], replace: 24, using: &rng))
+        XCTAssertFalse(game.marked[0])
+        XCTAssertFalse(game.marked[6])
+        XCTAssertTrue(game.marked[13])
+        XCTAssertNotEqual(game.cells[24].id, old24)
+        XCTAssertEqual(game.score, 1)
+    }
+
+    func testBingoSquaresCantBeTraded() {
+        var game = BingoGame.fresh(seed: 1225, mode: .classic)
+        var rng = TestRNG(state: 4)
+        for i in [0, 1, 2, 3, 4, 6, 8] { game.toggle(i) }
+        XCTAssertFalse(game.isTradeable(0))
+        XCTAssertFalse(game.trade(give: [0, 6], replace: 24, using: &rng))
+        XCTAssertTrue(game.trade(give: [6, 8], replace: 24, using: &rng))
+        XCTAssertEqual(game.winningLines.count, 1)
+    }
+
+    func testSwapsAreSavedAndOldSavesStillLoad() throws {
+        var game = BingoGame.fresh(seed: 77, mode: .deep)
+        var rng = TestRNG(state: 5)
+        game.preSwap(4, using: &rng)
+        let decoded = try JSONDecoder().decode(BingoGame.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(decoded.cells, game.cells)
+        XCTAssertEqual(decoded.preSwapsLeft, BingoDeck.maxPreSwaps - 1)
+
+        let old = #"{"seed":77,"mode":"deep","marked":[false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false],"movie":""}"#
+        let legacy = try JSONDecoder().decode(BingoGame.self, from: Data(old.utf8))
+        XCTAssertNil(legacy.swaps)
+        XCTAssertEqual(legacy.preSwapsLeft, BingoDeck.maxPreSwaps)
+    }
+}
+
+@MainActor
+final class SwapStoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "MovieBingoSwapTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testSwappingAndTradingThroughTheStore() {
+        let store = GameStore(defaults: defaults)
+        store.play(cardNumber: 1225)
+        store.action = .swap(player: 0)
+        let old = store.cells(for: 0)[2].id
+        store.actionTap(2, player: 0)
+        XCTAssertNotEqual(store.cells(for: 0)[2].id, old)
+
+        store.action = nil
+        for i in [0, 6, 13] { store.toggle(i) }
+        store.action = .trade(player: 0, give: [])
+        store.actionTap(0, player: 0)
+        store.actionTap(6, player: 0)
+        XCTAssertEqual(store.action, .trade(player: 0, give: [0, 6]))
+        store.actionTap(24, player: 0)
+        XCTAssertNil(store.action)
+        XCTAssertEqual(store.game.score, 1)
+
+        let relaunched = GameStore(defaults: defaults)
+        XCTAssertEqual(relaunched.cells(for: 0), store.cells(for: 0))
+    }
+}

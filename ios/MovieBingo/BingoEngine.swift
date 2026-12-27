@@ -116,6 +116,18 @@ enum BingoDeck {
         return k < freeIndex ? k : k + 1
     }
 
+    /// How many squares a player may swap before the movie starts.
+    static let maxPreSwaps = 10
+
+    /// The square with this id ("t12", "r3"...) in a style's lists, or nil.
+    static func cell(id: String, mode: CardMode) -> BingoCell? {
+        guard let prefix = id.first, let index = Int(id.dropFirst()),
+              let tier = mode.tiers.first(where: { $0.idPrefix == String(prefix) }),
+              tier.cells.indices.contains(index) else { return nil }
+        let (text, isRare) = tier.cells[index]
+        return BingoCell(id: id, text: text, isRare: isRare, isFree: false)
+    }
+
     static func deal(seed: Int, mode: CardMode) -> [BingoCell] {
         var rng = Mulberry32(seed: UInt32(truncatingIfNeeded: seed &* 7919) &+ mode.salt)
         var picked: [BingoCell] = []
@@ -139,6 +151,10 @@ struct BingoGame: Codable, Equatable, Sendable {
     var movie: String
     /// The square picked with this card's Christmas Miracle, shown in blue. Nil until it is used.
     var miracle: Int? = nil
+    /// Squares the player swapped out: card position -> square id. Optional so older saves load.
+    var swaps: [Int: String]? = nil
+    /// Swaps used before the movie started.
+    var preSwaps: Int? = nil
 
     static func fresh(seed: Int, mode: CardMode, movie: String = "") -> BingoGame {
         var marked = Array(repeating: false, count: 25)
@@ -163,7 +179,66 @@ struct BingoGame: Codable, Equatable, Sendable {
     /// must pick before anything else on the card. False if no open square is left to pick.
     var miraclePending: Bool { miracle == nil && marked[miracleTrigger] && marked.contains(false) }
 
-    var cells: [BingoCell] { BingoDeck.deal(seed: seed, mode: mode) }
+    /// The dealt card with the player's swaps applied.
+    var cells: [BingoCell] {
+        var cells = BingoDeck.deal(seed: seed, mode: mode)
+        for (index, id) in swaps ?? [:] where cells.indices.contains(index) && index != BingoDeck.freeIndex {
+            if let cell = BingoDeck.cell(id: id, mode: mode) { cells[index] = cell }
+        }
+        return cells
+    }
+
+    // MARK: Swaps and trades
+
+    /// Before the movie (nothing marked yet), up to `BingoDeck.maxPreSwaps` squares can be swapped.
+    var preSwapOpen: Bool { !hasPlayerMarks && (preSwaps ?? 0) < BingoDeck.maxPreSwaps }
+    var preSwapsLeft: Int { BingoDeck.maxPreSwaps - (preSwaps ?? 0) }
+
+    /// A square that can be given up in a trade: marked, not free, not the miracle pick, not in a bingo.
+    func isTradeable(_ index: Int) -> Bool {
+        marked.indices.contains(index) && marked[index] && index != BingoDeck.freeIndex
+            && index != miracle && !winningSquares.contains(index)
+    }
+
+    /// True when two squares can be given up and an open square is left to replace.
+    var tradeOpen: Bool {
+        !miraclePending && marked.indices.filter(isTradeable).count >= 2 && marked.contains(false)
+    }
+
+    /// Replaces the square at `index` with a random one from the same list that isn't on the card.
+    @discardableResult
+    mutating func swapOut(_ index: Int, using rng: inout some RandomNumberGenerator) -> Bool {
+        let current = cells
+        guard current.indices.contains(index), index != BingoDeck.freeIndex,
+              let prefix = current[index].id.first,
+              let tier = mode.tiers.first(where: { $0.idPrefix == String(prefix) }) else { return false }
+        let onCard = Set(current.map(\.id))
+        let options = tier.cells.indices.map { "\(tier.idPrefix)\($0)" }.filter { !onCard.contains($0) }
+        guard let pick = options.randomElement(using: &rng) else { return false }
+        var updated = swaps ?? [:]
+        updated[index] = pick
+        swaps = updated
+        return true
+    }
+
+    /// Swaps an open square before the movie starts. Returns false once swapping is closed.
+    @discardableResult
+    mutating func preSwap(_ index: Int, using rng: inout some RandomNumberGenerator) -> Bool {
+        guard preSwapOpen, marked.indices.contains(index), !marked[index] else { return false }
+        guard swapOut(index, using: &rng) else { return false }
+        preSwaps = (preSwaps ?? 0) + 1
+        return true
+    }
+
+    /// Gives up two marked squares (they are unmarked) to replace one open square with a new one.
+    @discardableResult
+    mutating func trade(give: [Int], replace: Int, using rng: inout some RandomNumberGenerator) -> Bool {
+        guard give.count == 2, give[0] != give[1], give.allSatisfy(isTradeable),
+              marked.indices.contains(replace), !marked[replace], replace != BingoDeck.freeIndex else { return false }
+        for g in give { marked[g] = false }
+        swapOut(replace, using: &rng)
+        return true
+    }
 
     var cardNumberText: String { String(format: "%04ld", seed) }
 

@@ -628,11 +628,23 @@ struct CardView: View {
 
             if game.miraclePending {
                 MiracleBar()
+            } else if let action = store.action, action.player == player {
+                SwapBar(action: action, swapsLeft: game.preSwapsLeft) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { store.action = nil }
+                }
+            } else if game.preSwapOpen {
+                SwapBar(action: nil, swapsLeft: game.preSwapsLeft) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { store.action = .swap(player: player) }
+                }
             }
 
             BingoGridView(player: player) { index in
                 if game.miraclePending {
                     store.useMiracle(on: index, player: player)
+                } else if store.action?.player == player {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+                        store.actionTap(index, player: player)
+                    }
                 } else {
                     withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { zoomed = index }
                 }
@@ -651,6 +663,14 @@ struct CardView: View {
                 Text("\(game.winningLines.count) \(game.winningLines.count == 1 ? "bingo" : "bingos")")
                     .monospacedDigit()
                 Spacer(minLength: 4)
+                if store.action?.player != player && game.tradeOpen {
+                    Button("Trade 2 for 1") {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { store.action = .trade(player: player, give: []) }
+                    }
+                    .font(Theme.body(.footnote, weight: .semibold))
+                    .foregroundStyle(Theme.pine)
+                    .accessibilityLabel("Trade two marked squares for one new square")
+                }
                 Text("CARD \(game.cardNumberText)")
                     .font(.system(.footnote, design: .monospaced, weight: .medium))
                     .accessibilityLabel("Card number \(game.seed)")

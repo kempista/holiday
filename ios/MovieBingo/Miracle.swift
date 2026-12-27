@@ -69,3 +69,60 @@ struct MiracleOfferView: View {
         .onAppear { focused = true }
     }
 }
+
+
+/// The green bar for swapping squares before the movie, or trading two marked squares for one.
+struct SwapBar: View {
+    /// Nil: offering pre-movie swaps. Otherwise what the player is doing now.
+    let action: CardAction?
+    let swapsLeft: Int
+    let buttonAction: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            (Text(title).bold().foregroundColor(Theme.pine) + Text(" " + detail))
+                .font(Theme.body(.subheadline))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button(action: buttonAction) {
+                Text(buttonTitle).frame(minHeight: 40)
+            }
+            .buttonStyle(PillButtonStyle(filled: action == nil, fill: Theme.pine))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.pine.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.pine, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var swaps: String { "\(swapsLeft) \(swapsLeft == 1 ? "swap" : "swaps") left." }
+
+    private var title: String {
+        switch action {
+        case nil: "Before the movie starts,"
+        case .swap?: "Swapping."
+        case .trade?: "Trade 2 for 1."
+        }
+    }
+
+    private var detail: String {
+        switch action {
+        case nil: "you can swap up to \(BingoDeck.maxPreSwaps) squares you don't like. " + swaps
+        case .swap?: "Tap squares to replace them with new ones. " + swaps
+        case .trade(_, let give)?:
+            give.count < 2
+                ? "Tap \(2 - give.count) marked \(give.isEmpty ? "squares" : "square") to give up."
+                : "Now tap an open square to replace it with a new one."
+        }
+    }
+
+    private var buttonTitle: String {
+        switch action {
+        case nil: "Swap squares"
+        case .swap?: "Done"
+        case .trade?: "Cancel"
+        }
+    }
+}
