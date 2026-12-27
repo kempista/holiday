@@ -12,6 +12,8 @@ final class GameStore {
     var celebration: Celebration?
     /// Set to a player's index when they find their card's hidden Christmas Miracle square.
     var miracleOffer: Int?
+    /// True while the end-of-movie scores are showing.
+    var showingFinal = false
     /// Bingo count just before each player marked their hidden square, so a line it made is
     /// celebrated once the free pick is chosen.
     @ObservationIgnored private var linesBeforeMiracle: [Int: Int] = [:]

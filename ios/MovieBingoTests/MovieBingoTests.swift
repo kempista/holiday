@@ -497,3 +497,40 @@ final class MiracleStoreTests: XCTestCase {
         XCTAssertFalse(store.game.miraclePending)
     }
 }
+
+final class ScoreTests: XCTestCase {
+    private func session(_ marks: [[Int]]) -> BingoSession {
+        var players: [Player] = []
+        for (i, squares) in marks.enumerated() {
+            var game = BingoGame.fresh(seed: 100 + i, mode: .classic)
+            for s in squares { game.toggle(s) }
+            players.append(Player(name: "P\(i + 1)", game: game))
+        }
+        return BingoSession(players: players, activePlayer: 0)
+    }
+
+    func testScoreCountsMarkedSquaresButNotTheFreeSquare() {
+        var game = BingoGame.fresh(seed: 5, mode: .classic)
+        XCTAssertEqual(game.score, 0)
+        game.toggle(0); game.toggle(24)
+        XCTAssertEqual(game.score, 2)
+    }
+
+    func testMostSquaresWinsWhenNobodyHasABingo() {
+        let r = FinalResults(session([[0, 6], [0, 6, 8]]))
+        XCTAssertEqual(r.leader.player, 1)
+        XCTAssertFalse(r.isTie)
+    }
+
+    func testABingoBeatsMoreSquares() {
+        let r = FinalResults(session([[0, 1, 2, 3, 4], [5, 7, 9, 15, 17, 19, 21]]))
+        XCTAssertEqual(r.leader.player, 0)
+        XCTAssertEqual(r.leader.bingos, 1)
+    }
+
+    func testSameBingosAndSquaresIsATie() {
+        let r = FinalResults(session([[0, 6], [1, 7]]))
+        XCTAssertTrue(r.isTie)
+    }
+}
+

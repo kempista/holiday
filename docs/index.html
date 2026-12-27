@@ -198,6 +198,13 @@ h1 {
 
 .status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin-top: 6px; padding: 0 2px; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .status strong { color: var(--ink); }
+.score { display: inline-flex; align-items: baseline; gap: 6px; }
+.score b { font: 700 1.6rem/1 var(--f-body); color: var(--berry); font-variant-numeric: tabular-nums; }
+.results { display: grid; gap: 6px; margin: 4px 0 8px; text-align: left; }
+.results div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg); }
+.results div.lead { background: var(--gold-soft); outline: 2px solid var(--gold); }
+.results span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.toast .btnrow { display: grid; gap: 8px; }
 .status .num { font-family: var(--f-mono); letter-spacing: .04em; }
 
 .twobar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -404,6 +411,7 @@ footer a { color: inherit; }
     <button type="button" class="btn primary" id="newCard">New card</button>
     <button type="button" class="btn" id="clearMarks">Clear marks</button>
     <button type="button" class="btn" id="wake" aria-pressed="false">Keep screen on</button>
+    <button type="button" class="btn green" id="finalBtn">Movie's over</button>
   </div>
 
   <section class="panel" id="friends" aria-labelledby="friendsTitle">
@@ -436,6 +444,8 @@ footer a { color: inherit; }
       <dd><b>Blue: a Christmas Miracle.</b> Every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. It turns blue, counts toward a bingo, and can't be changed.</dd>
       <dt><span class="swatch free" aria-hidden="true">Free</span></dt>
       <dd><b>Free square.</b> Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.</dd>
+      <dt><span class="swatch num" aria-hidden="true">12</span></dt>
+      <dd><b>Score.</b> One point for every square you mark (the free square doesn't count). When the movie ends, tap Movie's over: a bingo wins, and if nobody has one, the most squares marked wins.</dd>
       <dt><span class="swatch num" aria-hidden="true">0350</span></dt>
       <dd><b>Card number.</b> The same number and style deal the same card on any phone. Share yours so a friend can play the very same card.</dd>
     </dl>
@@ -476,7 +486,11 @@ footer a { color: inherit; }
     </svg></span>
     <h2 id="toastTitle">Bingo!</h2>
     <p id="toastMsg"></p>
-    <button type="button" class="btn primary" id="toastOk">Back to the movie</button>
+    <div class="results" id="toastResults" hidden></div>
+    <div class="btnrow">
+      <button type="button" class="btn primary" id="toastOk">Back to the movie</button>
+      <button type="button" class="btn" id="toastAlt" hidden>Close</button>
+    </div>
   </div>
 </div>
 
@@ -885,6 +899,9 @@ footer a { color: inherit; }
   const nameOf = i => (S.players[i].name || "").trim() || NAMES[i];
   const winsOf = i => LINES.filter(l => l.every(k => S.players[i].marked[k]));
   const markedOf = i => S.players[i].marked.filter(Boolean).length;
+  // Score: one point per marked square, not counting the free center (the blue miracle square counts).
+  const scoreOf = i => S.players[i].marked.filter((m, k) => m && k !== 12).length;
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
   const hasMarks = i => S.players[i].marked.some((m, k) => m && k !== 12);
   const anyMarks = () => S.players.some((_, i) => hasMarks(i));
   function unusedSeed(taken) { let n; do { n = randomSeed(); } while (taken.includes(n)); return n; }
@@ -949,7 +966,8 @@ footer a { color: inherit; }
 
     const st = document.createElement("div");
     st.className = "status";
-    st.innerHTML = "<span><strong>" + markedOf(p) + "</strong> of 25 · <strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
+    st.innerHTML = '<span class="score">Score <b>' + scoreOf(p) + "</b></span>"
+      + "<span><strong>" + wins.length + "</strong> " + (wins.length === 1 ? "bingo" : "bingos") + "</span>"
       + '<span class="num">CARD ' + pad(S.players[p].seed) + "</span>";
     card.append(st);
     return card;
@@ -966,7 +984,7 @@ footer a { color: inherit; }
       b.setAttribute("aria-pressed", String(S.active === p));
       b.innerHTML = '<span class="badge' + (p ? " two" : "") + '" aria-hidden="true">' + (p + 1) + "</span><span><b></b><small></small></span>";
       b.querySelector("b").textContent = nameOf(p);
-      b.querySelector("small").textContent = w + (w === 1 ? " bingo" : " bingos") + " · " + markedOf(p) + " marked";
+      b.querySelector("small").textContent = "Score " + scoreOf(p) + " · " + plural(w, "bingo", "bingos");
       b.addEventListener("click", () => { if (S.active !== p) { S.active = p; save(); render(); } });
       sb.append(b);
     });
@@ -1127,6 +1145,8 @@ footer a { color: inherit; }
     $("toastEyebrow").hidden = !two();
     $("toastTitle").textContent = "Christmas Miracle!";
     $("toastCookie").hidden = true;
+    $("toastResults").hidden = true;
+    $("toastAlt").hidden = true;
     $("toastMsg").textContent = "You found this card's hidden miracle square. Pick any one open square to mark for free right now. It turns blue, counts toward a bingo, and can't be changed.";
     $("toastOk").textContent = "Pick a square";
     $("toastOk").className = "btn blue";
@@ -1168,6 +1188,8 @@ footer a { color: inherit; }
       : (n === 1 ? "You've earned a Christmas cookie!" : "That's " + n + " Christmas cookies earned!");
     $("toastMsg").append(prize);
     $("toastCookie").hidden = false;
+    $("toastResults").hidden = true;
+    $("toastAlt").hidden = true;
     document.body.classList.add("celebrating");
     $("toastOk").textContent = "Back to the movie";
     $("toastOk").className = "btn primary";
@@ -1176,8 +1198,59 @@ footer a { color: inherit; }
     if (navigator.vibrate) { try { navigator.vibrate([30, 40, 60]); } catch (e) {} }
     burst(true);
   }
-  const closeToast = () => { $("overlay").hidden = true; document.body.classList.remove("celebrating"); };
-  $("toastOk").addEventListener("click", closeToast);
+  const closeToast = () => { $("overlay").hidden = true; document.body.classList.remove("celebrating"); toastAction = null; };
+  let toastAction = null;   // what the primary button does, when it does more than close
+  $("toastOk").addEventListener("click", () => { const f = toastAction; closeToast(); if (f) f(); });
+  $("toastAlt").addEventListener("click", closeToast);
+
+  // ---- Final scores ----
+  // A bingo beats no bingo; more bingos beat fewer; then the most squares marked wins.
+  function ranking() {
+    return S.players.map((_, p) => ({ p, bingos: winsOf(p).length, score: scoreOf(p) }))
+      .sort((a, b) => b.bingos - a.bingos || b.score - a.score);
+  }
+  function showFinal() {
+    const r = ranking(), top = r[0];
+    $("toastEyebrow").textContent = "Final score";
+    $("toastEyebrow").hidden = false;
+    $("toastCookie").hidden = true;
+    const list = $("toastResults");
+    list.textContent = "";
+    if (two()) {
+      const tie = r[1].bingos === top.bingos && r[1].score === top.score;
+      $("toastTitle").textContent = tie ? "It's a tie!" : nameOf(top.p) + " wins!";
+      $("toastMsg").textContent = tie
+        ? "Same bingos and same squares marked. Split the cookies."
+        : (top.bingos > 0
+          ? "Most bingos wins: " + plural(top.bingos, "bingo", "bingos") + " and " + plural(top.score, "square", "squares") + " marked."
+          : "Nobody got a bingo, so the most squares marked wins: " + plural(top.score, "square", "squares") + ".");
+      r.forEach((x, i) => {
+        const row = document.createElement("div");
+        if (i === 0 && !tie) row.className = "lead";
+        const a = document.createElement("span"); a.textContent = nameOf(x.p);
+        const b = document.createElement("span"); b.textContent = "Score " + x.score + " · " + plural(x.bingos, "bingo", "bingos");
+        row.append(a, b); list.append(row);
+      });
+      list.hidden = false;
+      $("toastOk").textContent = "Back to the movie";
+      $("toastOk").className = "btn primary";
+      $("toastAlt").hidden = true;
+      toastAction = null;
+    } else {
+      $("toastTitle").textContent = "That's a wrap!";
+      $("toastMsg").textContent = "You marked " + plural(top.score, "square", "squares") + " and got " + plural(top.bingos, "bingo", "bingos")
+        + ". Compare with your friends: a bingo wins, and if nobody has one, the most squares marked wins.";
+      list.hidden = true;
+      $("toastOk").textContent = "Share my score";
+      $("toastOk").className = "btn green";
+      $("toastAlt").textContent = "Close";
+      $("toastAlt").hidden = false;
+      toastAction = () => share(true);
+    }
+    $("overlay").hidden = false;
+    $("toastOk").focus();
+  }
+  $("finalBtn").addEventListener("click", showFinal);
   $("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeToast(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") { closeZoom(); closeToast(); hideConfirm(); } });
 
@@ -1258,20 +1331,27 @@ footer a { color: inherit; }
     u.searchParams.set("style", S.mode);
     return u.toString();
   }
-  $("shareBtn").addEventListener("click", async () => {
+  async function share(withScore) {
     const movie = S.movie.trim();
     const watching = movie ? " during " + movie : "";
     const link = shareLink(S.active);
-    const cardsText = two()
-      ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
-      : "I'm on card " + pad(S.players[0].seed);
-    const text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + (S.mode === "deep" ? "Big Screen" : "Small Town") + ").";
+    const style = S.mode === "deep" ? "Big Screen" : "Small Town";
+    let text;
+    if (withScore) {
+      text = "My Mistletoe Movie Bingo score" + watching + ": " + plural(scoreOf(S.active), "square", "squares") + " marked and "
+        + plural(winsOf(S.active).length, "bingo", "bingos") + " on card " + pad(S.players[S.active].seed) + " (" + style + "). What did you get?";
+    } else {
+      const cardsText = two()
+        ? S.players.map((pl, p) => nameOf(p) + " is on card " + pad(pl.seed)).join(", ")
+        : "I'm on card " + pad(S.players[0].seed);
+      text = "Play Mistletoe Movie Bingo with me" + watching + "! " + cardsText + " (" + style + ").";
+    }
     if (navigator.share && !ARTIFACT) {
       try { await navigator.share({ title: "Mistletoe Movie Bingo", text, url: link }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     const full = text + " " + link;
-    const btn = $("shareBtn"), label = btn.textContent;
+    const btn = withScore ? $("finalBtn") : $("shareBtn"), label = btn.textContent;
     try {
       await navigator.clipboard.writeText(full);
       btn.textContent = "Link copied";
@@ -1279,7 +1359,8 @@ footer a { color: inherit; }
     } catch (e) {
       $("shareText").value = full; $("shareText").hidden = false; $("shareText").select();
     }
-  });
+  }
+  $("shareBtn").addEventListener("click", () => share(false));
 
   // Opening a shared link: ?card=0350&style=deep
   function readLink() {

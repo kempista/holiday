@@ -19,6 +19,8 @@ struct KeyPanel: View {
                        detail: "Every card hides one miracle square. Mark it and pick any one other square to mark for free, right then. It turns blue, counts toward a bingo, and can't be changed.")
                 KeyRow(swatch: .free, title: "Free square.",
                        detail: "Always marked: “Snow on the ground” on Small Town cards, “It's Christmas” on Big Screen cards.")
+                KeyRow(swatch: .score, title: "Score.",
+                       detail: "One point for every square you mark (the free square doesn't count). When the movie ends, tap Movie's over: a bingo wins, and if nobody has one, the most squares marked wins.")
                 KeyRow(swatch: .number, title: "Card number.",
                        detail: "The same number and style deal the same card on any phone. Share yours so a friend can play the very same card.")
             }
@@ -62,7 +64,7 @@ private struct KeyRow: View {
 
 /// A tiny square drawn the same way as the squares on the card.
 private struct KeySwatch: View {
-    enum Kind { case marked, bingo, miracle, free, number }
+    enum Kind { case marked, bingo, miracle, free, score, number }
     let kind: Kind
 
     var body: some View {
@@ -82,6 +84,10 @@ private struct KeySwatch: View {
                 Text("Free")
                     .font(Theme.display(15, relativeTo: .caption))
                     .foregroundStyle(Theme.berry)
+            case .score:
+                Text("12")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.berry)
             case .number:
                 Text("0350")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
@@ -96,7 +102,7 @@ private struct KeySwatch: View {
         case .marked, .free: Theme.berrySoft
         case .bingo: Theme.goldSoft
         case .miracle: Theme.miracleSoft
-        case .number: Theme.paper
+        case .score, .number: Theme.paper
         }
     }
 
@@ -105,7 +111,7 @@ private struct KeySwatch: View {
         case .marked, .free: Theme.berry
         case .bingo: Theme.gold
         case .miracle: Theme.miracle
-        case .number: Theme.line
+        case .score, .number: Theme.line
         }
     }
 }

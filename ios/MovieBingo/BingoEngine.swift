@@ -182,6 +182,9 @@ struct BingoGame: Codable, Equatable, Sendable {
 
     var isBlackout: Bool { marked.allSatisfy { $0 } }
 
+    /// One point per marked square, not counting the free center. The blue miracle square counts.
+    var score: Int { marked.indices.filter { $0 != BingoDeck.freeIndex && marked[$0] }.count }
+
     /// Marks or unmarks a square. The free square and the Christmas Miracle square are locked;
     /// returns false for them.
     @discardableResult
@@ -295,5 +298,32 @@ struct Celebration: Equatable, Identifiable, Sendable {
         let message = lineMessage(lines)
         let prize = lines <= 1 ? "You've earned a Christmas cookie!" : "That's \(lines) Christmas cookies earned!"
         return Celebration(eyebrow: eyebrow, title: title, message: message + suffix, prize: prize)
+    }
+}
+
+
+/// The end-of-movie standings. A bingo beats no bingo, more bingos beat fewer, then the most
+/// squares marked wins. Matches ranking() in docs/index.html.
+struct FinalResults: Equatable, Sendable {
+    struct Entry: Equatable, Sendable {
+        let player: Int
+        let bingos: Int
+        let score: Int
+    }
+
+    /// Best first.
+    let entries: [Entry]
+
+    init(_ session: BingoSession) {
+        entries = session.players.indices
+            .map { Entry(player: $0, bingos: session.players[$0].game.winningLines.count, score: session.players[$0].game.score) }
+            .sorted { ($0.bingos, $0.score) > ($1.bingos, $1.score) }
+    }
+
+    var leader: Entry { entries[0] }
+
+    /// True when the top two have the same bingos and the same score.
+    var isTie: Bool {
+        entries.count > 1 && entries[1].bingos == leader.bingos && entries[1].score == leader.score
     }
 }
